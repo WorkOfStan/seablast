@@ -193,9 +193,6 @@ Before opting in a route:
 Default `/error` uses `auto`, including missing-route fallbacks. Audit error-page
 overrides for session access/forms and use `required` where needed.
 
-SEC-015 remains partially mitigated: unmarked routes, maintenance, interactions, and
-forged/stale cookies can allocate sessions. Retain storage cleanup and traffic limits.
-Early application sessions defeat this optimization.
 
 ## Forms, JSON APIs, and CSRF
 
