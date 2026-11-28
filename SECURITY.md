@@ -31,12 +31,12 @@ $SBConfig->setArrayString(SeablastConstant::SB_ALLOWED_HOSTS, [
 Use only entries needed in each environment to prevent forged Host headers from
 controlling `SB_APP_ROOT_ABSOLUTE_URL` and downstream links.
 
-| Entry | Rules |
-| --- | --- |
-| Host authority | Hostname or IP, optionally with an explicit port; no URLs, CIDRs, or wildcards |
-| DNS | Case-insensitive ASCII/Punycode; no trailing dot |
-| IPv6 | Brackets required; addresses are normalized |
-| Port | 1-65535, no leading zeros; exact match, so `localhost` allows neither `localhost:8080` nor `localhost:80` |
+| Entry          | Rules                                                                                                     |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| Host authority | Hostname or IP, optionally with an explicit port; no URLs, CIDRs, or wildcards                            |
+| DNS            | Case-insensitive ASCII/Punycode; no trailing dot                                                          |
+| IPv6           | Brackets required; addresses are normalized                                                               |
+| Port           | 1-65535, no leading zeros; exact match, so `localhost` allows neither `localhost:8080` nor `localhost:80` |
 
 Before sessions, maintenance, or Tracy development mode, missing/malformed Host
 values and nonmembers of a nonempty allow-list receive generic HTTP 400. Malformed
@@ -99,12 +99,12 @@ diagnostics and maintenance access to every client using it.
 
 These rules also apply to maintenance responses:
 
-| Attribute | Default and constraints |
-| --- | --- |
-| Secure / HttpOnly | Secure on verified HTTPS; always HttpOnly |
-| SameSite | `Lax`; explicit `Strict` or `None` supported; `None` on HTTP is a configuration error |
-| Domain | Host-only by default. For trusted subdomain sharing, set a parent such as `example.com` matching the request hostname on a domain-label boundary. A leading dot is normalized away; IPs and single-label domains are rejected. |
-| Path / lifetime | Existing settings remain available; reject controls and semicolons in the logical path |
+| Attribute         | Default and constraints                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Secure / HttpOnly | Secure on verified HTTPS; always HttpOnly                                                                                                                                                                                      |
+| SameSite          | `Lax`; explicit `Strict` or `None` supported; `None` on HTTP is a configuration error                                                                                                                                          |
+| Domain            | Host-only by default. For trusted subdomain sharing, set a parent such as `example.com` matching the request hostname on a domain-label boundary. A leading dot is normalized away; IPs and single-label domains are rejected. |
+| Path / lifetime   | Existing settings remain available; reject controls and semicolons in the logical path                                                                                                                                         |
 
 When upgrading from Domain cookies, review subdomain sharing: old Domain and new
 host-only cookies can coexist until expiry. Expire old cookies or rotate the session
@@ -113,6 +113,7 @@ For early application sessions, apply policy before `session_start()`; the contr
 validates configuration but cannot secure an already-issued cookie retroactively.
 
 <!-- TODO remove in 0.3.x -->
+
 PHP 7.2 uses an isolated SameSite compatibility path. The `TODO PHP-7.2` notes in
 `SeablastSessionCookie` and `AGENTS.md` identify code/tests to simplify when support ends.
 
@@ -134,13 +135,13 @@ $SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/', [
 An `auto` route skips session startup, identity lookup, and CSRF generation only
 when none of these triggers applies and the model does not request state:
 
-| Trigger | Start or resume state when... |
-| --- | --- |
-| Route protection | `roleIds` is nonempty |
-| HTTP method | Method is not GET/HEAD |
-| Existing state | Session is active or its ID is preset |
-| Diagnostics | Verified client is allowed Tracy development mode |
-| Cookie | PHP session cookie or a name in `SB_SESSION_AUTO_COOKIE_NAMES` has a nonempty string value (extra defaults: `sbLanguage`, `sbRememberMe`) |
+| Trigger          | Start or resume state when...                                                                                                             |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Route protection | `roleIds` is nonempty                                                                                                                     |
+| HTTP method      | Method is not GET/HEAD                                                                                                                    |
+| Existing state   | Session is active or its ID is preset                                                                                                     |
+| Diagnostics      | Verified client is allowed Tracy development mode                                                                                         |
+| Cookie           | PHP session cookie or a name in `SB_SESSION_AUTO_COOKIE_NAMES` has a nonempty string value (extra defaults: `sbLanguage`, `sbRememberMe`) |
 
 Other cookies, such as analytics, do not trigger state. Cookies never prove
 authentication; identity validation and remember-me recovery remain the identity
@@ -172,12 +173,12 @@ const token = await getCsrfToken(API_BASE, csrfToken);
 The bridge exposes `window.getCsrfToken`; concurrent calls share one request.
 The helper uses same-origin credentials with redirects disabled.
 
-| `GET /api/csrf` requirement | Failure / behavior |
-| --- | --- |
-| Method is GET | Other methods: 405 |
-| `X-Seablast-CSRF: 1` | Missing/wrong value: 403 |
-| `Sec-Fetch-Site` is `same-origin` or `none`, if present | Other values: 403; missing Fetch Metadata is tolerated |
-| Response caching / access | Always `Cache-Control: no-store`; never grant cross-origin access |
+| `GET /api/csrf` requirement                             | Failure / behavior                                                |
+| ------------------------------------------------------- | ----------------------------------------------------------------- |
+| Method is GET                                           | Other methods: 405                                                |
+| `X-Seablast-CSRF: 1`                                    | Missing/wrong value: 403                                          |
+| `Sec-Fetch-Site` is `same-origin` or `none`, if present | Other values: 403; missing Fetch Metadata is tolerated            |
+| Response caching / access                               | Always `Cache-Control: no-store`; never grant cross-origin access |
 
 Model responses can force no-store with `noStore = true` even over global overrides.
 Never cache personalized or token-bearing responses at the proxy/CDN.
@@ -193,7 +194,6 @@ Before opting in a route:
 Default `/error` uses `auto`, including missing-route fallbacks. Audit error-page
 overrides for session access/forms and use `required` where needed.
 
-
 ## Forms, JSON APIs, and CSRF
 
 Protected JSON calls and form submissions must supply and validate `csrfToken`
@@ -203,12 +203,12 @@ explicit bootstrap exception; do not grant it cross-origin access.
 
 `GenericRestApiJsonModel` requires `REQUEST_METHOD` and validates:
 
-| Input requirement | Rejection |
-| --- | --- |
+| Input requirement                                    | Rejection                             |
+| ---------------------------------------------------- | ------------------------------------- |
 | `application/json` or a media type ending in `+json` | 415: missing/unsupported Content-Type |
-| Body at most 1 MiB | 413: excessive size |
-| Valid JSON object | 400: invalid JSON/shape |
-| Valid `sb_json` CSRF token | 401: missing/invalid token |
+| Body at most 1 MiB                                   | 413: excessive size                   |
+| Valid JSON object                                    | 400: invalid JSON/shape               |
+| Valid `sb_json` CSRF token                           | 401: missing/invalid token            |
 
 Test-only `JSON_INPUT` replaces the body and bypasses Content-Type/Content-Length
 checks, but retains byte-size, shape, and CSRF validation. Never configure it for
@@ -226,12 +226,12 @@ Defaults cover anonymous HTML with CSRF tokens, JSON, redirects, maintenance, an
 invalid-request responses. Static asset caching belongs to the web server; enable
 HSTS only after reviewing deployment HTTPS and subdomains.
 
-| Protection | Default |
-| --- | --- |
+| Protection         | Default                                                    |
+| ------------------ | ---------------------------------------------------------- |
 | Framing (enforced) | `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` |
-| MIME sniffing | `X-Content-Type-Options: nosniff` |
-| Referrer | `Referrer-Policy: strict-origin-when-cross-origin` |
-| Dynamic caching | `Cache-Control: no-store` |
+| MIME sniffing      | `X-Content-Type-Options: nosniff`                          |
+| Referrer           | `Referrer-Policy: strict-origin-when-cross-origin`         |
+| Dynamic caching    | `Cache-Control: no-store`                                  |
 
 Content restrictions default to **report-only**: scripts/styles are not blocked.
 Defaults allow same-origin resources, nonce-authorized inline scripts/styles, exact
@@ -266,11 +266,11 @@ inside tokens are rejected before headers are applied.
 or `off` (disable content restrictions). All modes retain framing, MIME, referrer,
 and cache protection. Configure framing separately:
 
-| `SB_FRAME_ANCESTORS` | Embedding allowed | `X-Frame-Options` |
-| --- | --- | --- |
-| `["'none'"]` | None | `DENY` |
-| `["'self'"]` | Same origin | `SAMEORIGIN` |
-| Explicit HTTP/HTTPS origins, optionally `'self'` | Listed origins | Omitted |
+| `SB_FRAME_ANCESTORS`                             | Embedding allowed | `X-Frame-Options` |
+| ------------------------------------------------ | ----------------- | ----------------- |
+| `["'none'"]`                                     | None              | `DENY`            |
+| `["'self'"]`                                     | Same origin       | `SAMEORIGIN`      |
+| Explicit HTTP/HTTPS origins, optionally `'self'` | Listed origins    | Omitted           |
 
 `SB_CSP_REPORT_URI` accepts an existing local path (e.g. `/csp-report`) or HTTPS URL
 with a path for `report-uri`. No collector is bundled; protect/rate-limit yours and
@@ -325,13 +325,13 @@ through jQuery Ajax.
 
 ### Report format
 
-| JSON field | Contract |
-| --- | --- |
-| `csrfToken` | Required valid session-bound `sb_json` token |
-| `message` | Required nonempty string; at most 4,096 UTF-8 bytes |
-| `page` | Optional string; at most 2,048 UTF-8 bytes |
-| `order` | Optional integer, 1-2,147,483,647 |
-| `severity` | Optional string: case-insensitive `DEBUG`, `INFO`, `WARNING`, `ERROR` (default), `EXCEPTION`, or `CRITICAL`; each retains its matching server severity |
+| JSON field  | Contract                                                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `csrfToken` | Required valid session-bound `sb_json` token                                                                                                           |
+| `message`   | Required nonempty string; at most 4,096 UTF-8 bytes                                                                                                    |
+| `page`      | Optional string; at most 2,048 UTF-8 bytes                                                                                                             |
+| `order`     | Optional integer, 1-2,147,483,647                                                                                                                      |
+| `severity`  | Optional string: case-insensitive `DEBUG`, `INFO`, `WARNING`, `ERROR` (default), `EXCEPTION`, or `CRITICAL`; each retains its matching server severity |
 
 Reports are escaped single-line JSON prefixed by `client_error`. Limits: 16 KiB
 request body, 8 KiB escaped log record including prefix. Never include secrets.
@@ -347,11 +347,11 @@ $SBConfig->flag->deactivate(SeablastConstant::FLAG_CLIENT_ERROR_LOGGING);
 
 Limits count POST attempts, including invalid input; configure positive integers:
 
-| Setting | Default |
-| --- | --- |
-| `SB_CLIENT_ERROR_CLIENT_PER_MINUTE` | 20 per client per minute |
-| `SB_CLIENT_ERROR_APP_PER_MINUTE` | 100 per application per minute |
-| `SB_CLIENT_ERROR_APP_PER_HOUR` | 1,000 per application per hour |
+| Setting                             | Default                        |
+| ----------------------------------- | ------------------------------ |
+| `SB_CLIENT_ERROR_CLIENT_PER_MINUTE` | 20 per client per minute       |
+| `SB_CLIENT_ERROR_APP_PER_MINUTE`    | 100 per application per minute |
+| `SB_CLIENT_ERROR_APP_PER_HOUR`      | 1,000 per application per hour |
 
 Verified client IPs identify allowances: visitors sharing an address share its
 allowance; changing sessions does not reset it.
@@ -368,17 +368,17 @@ an absolute local `SB_CLIENT_ERROR_RATE_LIMIT_FILE` path. Storage requirements:
 
 ### Responses and client behavior
 
-| HTTP | Meaning / client behavior |
-| --- | --- |
-| 200 | Report accepted |
-| 400 | Malformed data |
-| 401 | Invalid CSRF |
-| 403 | Ingestion disabled; stop sending from this `ErrorLogger` instance |
-| 405 | Non-POST method |
-| 413 | Field, body, or escaped-record size limit exceeded |
-| 415 | Unsupported Content-Type |
-| 429 | Rate limited; pause sending until `Retry-After` expires |
-| 503 | Counter storage unavailable/corrupt; repair corrupt files with ingestion disabled, never silently reset |
+| HTTP | Meaning / client behavior                                                                               |
+| ---- | ------------------------------------------------------------------------------------------------------- |
+| 200  | Report accepted                                                                                         |
+| 400  | Malformed data                                                                                          |
+| 401  | Invalid CSRF                                                                                            |
+| 403  | Ingestion disabled; stop sending from this `ErrorLogger` instance                                       |
+| 405  | Non-POST method                                                                                         |
+| 413  | Field, body, or escaped-record size limit exceeded                                                      |
+| 415  | Unsupported Content-Type                                                                                |
+| 429  | Rate limited; pause sending until `Retry-After` expires                                                 |
+| 503  | Counter storage unavailable/corrupt; repair corrupt files with ingestion disabled, never silently reset |
 
 During a pause or after 403, console diagnostics continue without repeated banners.
 Paused reports are neither queued nor retried; other failures retain existing browser handling.

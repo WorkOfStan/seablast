@@ -9,13 +9,13 @@ Instructions for agents maintaining `seablast/seablast`. For application work, u
 
 Read the relevant canonical contract before editing; update it when behavior changes.
 
-| Topic | Canonical document |
-| --- | --- |
-| Public installation, configuration, routing, responses, administration | [README.md](README.md) |
-| Trust boundaries, sessions, CSRF, headers, deployment | [SECURITY.md](SECURITY.md) |
-| Application setup, integration, migration | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md) |
-| Component responsibilities and request flow | [src/README.md](src/README.md) |
-| Maintainer constraints, pitfalls, validation | This file |
+| Topic                                                                  | Canonical document                           |
+| ---------------------------------------------------------------------- | -------------------------------------------- |
+| Public installation, configuration, routing, responses, administration | [README.md](README.md)                       |
+| Trust boundaries, sessions, CSRF, headers, deployment                  | [SECURITY.md](SECURITY.md)                   |
+| Application setup, integration, migration                              | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md) |
+| Component responsibilities and request flow                            | [src/README.md](src/README.md)               |
+| Maintainer constraints, pitfalls, validation                           | This file                                    |
 
 ## Development Conventions
 
@@ -278,13 +278,13 @@ On Windows use Git Bash for shell helpers; run PHPStan setup/analysis, then clea
 - For documentation-only edits, inspect the diff, check links/anchors, and run
   `git diff --check`. State exactly which checks ran and any blockers.
 
-| Affected contract | Regression entry points in `tests/` |
-| --- | --- |
-| Bootstrap, cookies, sessions, CSRF, headers, errors, route IDs | `RequestContextHttpTest.php` |
-| Trust parsing | `SeablastRequestContextTest.php`, `SeablastRequestHostTest.php` |
-| Header policy and templates | `SecurityHeadersTest.php`, `TemplateSecurityTest.php` |
-| JSON input, reporting limits/concurrency | `GenericRestApiJsonModelTest.php`, `ApiErrorModelTest.php`, `ClientErrorRateLimiterTest.php` |
-| Browser contracts and admin colors | `AdminColorSecurityTest.php`; `admin-color`, `banner-manager`, `csrf-token`, `error-logger` `.test.cjs` files |
+| Affected contract                                              | Regression entry points in `tests/`                                                                           |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Bootstrap, cookies, sessions, CSRF, headers, errors, route IDs | `RequestContextHttpTest.php`                                                                                  |
+| Trust parsing                                                  | `SeablastRequestContextTest.php`, `SeablastRequestHostTest.php`                                               |
+| Header policy and templates                                    | `SecurityHeadersTest.php`, `TemplateSecurityTest.php`                                                         |
+| JSON input, reporting limits/concurrency                       | `GenericRestApiJsonModelTest.php`, `ApiErrorModelTest.php`, `ClientErrorRateLimiterTest.php`                  |
+| Browser contracts and admin colors                             | `AdminColorSecurityTest.php`; `admin-color`, `banner-manager`, `csrf-token`, `error-logger` `.test.cjs` files |
 
 ## Documentation Policy
 

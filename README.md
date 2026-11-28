@@ -86,6 +86,7 @@ exception without opening its own database connection just to display SQL diagno
 It marks its PDO debug panel as having an error only if its PDO adapter already exists.
 
 <!-- TODO remove in 0.3.x -->
+
 `dbms()`/`dbmsStatus()` are deprecated aliases for the MySQLi APIs.
 
 ### Server logging
@@ -137,14 +138,14 @@ Routes in `APP_MAPPING` match exact paths after removing the application base pa
 and one trailing slash; an empty path becomes `/`. There is no method-based dispatch:
 use separate paths or branch on `REQUEST_METHOD` in the model.
 
-| Mapping key | Meaning                                                                               |
-| ----------- | ------------------------------------------------------------------------------------- |
-| `model`     | (optional) Fully qualified application model class; omit for template-only routes    |
-| `template`  | (optional) One Latte template name without `.latte`                                   |
-| `roleIds`   | (optional) Comma-separated allowed role IDs; requires an identity manager             |
-| `id`        | (optional) Name of a required GET parameter; validated int in `SB_GET_ARGUMENT_ID`    |
+| Mapping key | Meaning                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `model`     | (optional) Fully qualified application model class; omit for template-only routes        |
+| `template`  | (optional) One Latte template name without `.latte`                                      |
+| `roleIds`   | (optional) Comma-separated allowed role IDs; requires an identity manager                |
+| `id`        | (optional) Name of a required GET parameter; validated int in `SB_GET_ARGUMENT_ID`       |
 | `code`      | (optional) Name of a required GET parameter; restricted string in `SB_GET_ARGUMENT_CODE` |
-| `session`   | (optional) `required` (default) or `auto`; other values are configuration errors      |
+| `session`   | (optional) `required` (default) or `auto`; other values are configuration errors         |
 
 Missing routes fall back to `/error`, including missing API routes; this does not
 create a JSON error automatically. The default `/error` mapping uses `session => auto`.

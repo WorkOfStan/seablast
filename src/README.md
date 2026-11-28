@@ -3,12 +3,12 @@
 Applications provide configuration, exact-path routes, models, and Latte templates.
 Seablast coordinates them through these components:
 
-| Component | Responsibility and contract |
-| --- | --- |
-| [SeablastSetup](SeablastSetup.php) | Build one `SeablastConfiguration` from [ordered configuration layers](../README.md#configuration). |
-| [SeablastController](SeablastController.php) | Prepare environment/cookies; select an `APP_MAPPING` entry, session policy, and access outcome. |
-| [SeablastModel](SeablastModel.php) | Construct the mapped app model with configuration and request/session `Superglobals`; call `knowledge(): stdClass`. Without a model, start with an empty object. |
-| [SeablastView](SeablastView.php) | Consume `getParameters()`, add `configuration`/`cspNonce`, and apply the [response contract](../README.md#model), including `httpCode`. |
+| Component                                    | Responsibility and contract                                                                                                                                      |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [SeablastSetup](SeablastSetup.php)           | Build one `SeablastConfiguration` from [ordered configuration layers](../README.md#configuration).                                                               |
+| [SeablastController](SeablastController.php) | Prepare environment/cookies; select an `APP_MAPPING` entry, session policy, and access outcome.                                                                  |
+| [SeablastModel](SeablastModel.php)           | Construct the mapped app model with configuration and request/session `Superglobals`; call `knowledge(): stdClass`. Without a model, start with an empty object. |
+| [SeablastView](SeablastView.php)             | Consume `getParameters()`, add `configuration`/`cspNonce`, and apply the [response contract](../README.md#model), including `httpCode`.                          |
 
 ## Request Flow
 
