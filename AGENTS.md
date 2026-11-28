@@ -1,4 +1,4 @@
-# AGENTS.md
+# Seablast - Maintainer guide
 
 <a id="what-seablast-is"></a>
 
@@ -7,11 +7,15 @@ Instructions for agents maintaining `seablast/seablast`. For application work, u
 
 ## Companion Documentation
 
-- [README.md](README.md): public installation, configuration, and API usage.
-- [SECURITY.md](SECURITY.md): shared security configuration and deployment requirements.
-- [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md): application implementation and migration tasks.
-- [src/README.md](src/README.md): canonical architecture and request lifecycle, with diagram.
-- This file: maintenance rules, invariants, pitfalls, and verification entry points.
+Read the relevant canonical contract before editing; update it when behavior changes.
+
+| Topic | Canonical document |
+| --- | --- |
+| Public installation, configuration, routing, responses, administration | [README.md](README.md) |
+| Trust boundaries, sessions, CSRF, headers, deployment | [SECURITY.md](SECURITY.md) |
+| Application setup, integration, migration | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md) |
+| Component responsibilities and request flow | [src/README.md](src/README.md) |
+| Maintainer constraints, pitfalls, validation | This file |
 
 ## Development Conventions
 
@@ -29,39 +33,35 @@ Instructions for agents maintaining `seablast/seablast`. For application work, u
 
 ## Repository Structure
 
-| Path                            | Responsibility                                                  |
-| ------------------------------- | --------------------------------------------------------------- |
-| `index.php`, `defineAppDir.php` | Bootstrap and application-root resolution                       |
-| `src/`                          | MVC runtime, configuration, request policies, database adapters |
-| `src/Apis/`, `src/Admin/`       | JSON endpoints and bundled administration                       |
-| `conf/`                         | Defaults, analysis/test configuration, Phinx example            |
-| `views/`, `assets/`             | Bundled Latte templates and browser assets                      |
-| `tests/`                        | PHPUnit, real HTTP fixtures, and JavaScript regressions         |
-| `.github/`, `blast.sh`          | CI and development/deployment helpers                           |
-| `cache/`, `log/`                | Local runtime output; installed apps use their own directories  |
+```text
+seablast/
+|-- index.php, defineAppDir.php    bootstrap and application-root resolution
+|-- src/                          MVC, configuration, request policies, DB adapters
+|   |-- Apis/                     JSON endpoints
+|   `-- Admin/                    bundled administration
+|-- conf/                         defaults, analysis/tests, Phinx example
+|-- views/                        bundled Latte templates
+|-- assets/                       browser assets, including vendored ULS
+|-- tests/                        PHPUnit, real HTTP fixtures, JS regressions
+|-- .github/, blast.sh            CI and development/deployment helpers
+`-- cache/, log/                  runtime output; installed apps use their own
+```
+
+For a consuming project, use the [application tree](AGENT-STARTER-KIT.md#bootstrap-and-project-shape).
 
 ## Bootstrap and Request Lifecycle
 
-Follow the [architecture overview](src/README.md). Preserve ordering in
-[index.php](index.php) and [SeablastController](src/SeablastController.php):
-
-- Start Tracy in production mode; apply security headers before request validation.
-- Resolve one immutable request-context snapshot before choosing development mode.
-  Pass that context to the controller; two-argument construction resolves it internally.
-- Validate cookie policy even for active sessions. Apply environment/cookie settings
-  before startup, including maintenance responses; bind logging without needing a session.
-- Resolve the route before its session decision, then authenticate/authorize.
-  Maintenance is an earlier exit and retains session startup.
-- Synchronize session state before model token generation. Reapply headers after
-  session startup and before output. Preserve SQL/HTTP panels across response modes.
+Preserve the [bootstrap and controller ordering](src/README.md#request-flow), including
+early rejection and maintenance exits. Two-argument controller construction resolves
+its own request context; custom bootstraps must pass their validated snapshot as the
+third argument. Validate cookie policy even for active sessions and bind logging
+without requiring a session. Preserve SQL/HTTP panels across response modes.
 
 ## Configuration Layering
 
-[SeablastSetup](src/SeablastSetup.php) applies defaults, optional Auth, optional I18n,
-application config, then local config. Files that exist must return callables.
-Preserve this precedence and the replacement/append semantics documented in
-[Configuration](README.md#configuration). Configuration and its cached security
-policy belong to one request; finish configuration before first policy access.
+Preserve [configuration precedence and replacement/append semantics](README.md#configuration)
+in `SeablastSetup`/`SeablastConfiguration`. Existing files must return callables.
+Finish configuration before first security-policy access; neither object may be reused across requests.
 
 ## Runtime Values Added by Core
 
@@ -71,15 +71,9 @@ Do not preseed framework-owned request state: `SB_APP_ROOT_ABSOLUTE_URL`,
 
 ## Route Contract
 
-The [public route table](README.md#routing) is authoritative usage documentation.
-Keep exact path matching, base-path removal, trailing-slash normalization, `/error`
-fallback (also for missing API paths), and the default `required` session policy.
-The `id` key accepts signed decimal integers within PHP's integer range, then casts
-to int; malformed values (including whitespace and leading zeros), arrays, and
-overflow select a 404. Models still enforce identifier ranges and resource access.
-The `code` key rejects empty values, controls, quotes, backslashes, semicolons,
-`#`, and SQL comment markers. Models still validate domain-specific values.
-New mapping keys require public documentation, application guidance, and tests.
+Preserve [path normalization, fallbacks, session policy, and parameter validation](README.md#routing).
+Keep integer syntax/range checks before casting; models still enforce domain ranges
+and resource access. New mapping keys require public documentation, application guidance, and tests.
 
 ## Model Contract for Applications
 
@@ -102,15 +96,10 @@ Subclasses must stop after `parent::knowledge()` reports an error; see
 
 ## View and Template Contract
 
-[SeablastView](src/SeablastView.php) adds `configuration` and overwrites `cspNonce`
-with the request policy's nonce. JSON is always `application/json; charset=utf-8`,
-including in development. HTML errors select `error`; redirects select `redirection`
-and allow only 301/302/303/307/308 (default 301). Do not combine response modes.
-
-Template lookup tries `../../../<LATTE_TEMPLATE>/<template>.latte`, then
-`<LATTE_TEMPLATE>/<template>.latte`, relative to the working directory. Test custom
-bootstrap locations and inheritance; do not silently assume absolute app paths.
-Latte `{try}{include ...}` fallbacks can hide application template compilation errors.
+Preserve the [response contract](README.md#model) and
+[relative template lookup and include-fallback behavior](README.md#view).
+Overwrite `configuration` and `cspNonce` in `SeablastView`; do not combine response
+modes or restore JSON-as-HTML diagnostics. Test custom working directories and inheritance.
 
 ### BlueprintWeb Expectations
 
@@ -125,6 +114,16 @@ Preserve the jQuery/bridge loading order and optional i18n includes. The JavaScr
 External scripts require SRI and `crossorigin="anonymous"`. Compute hashes from
 raw response bytes at the exact URL. The Google CDN jQuery URL in the layout has
 its own hash; a hash for `code.jquery.com` is not interchangeable.
+
+### Vendored ULS Assets
+
+Exclude [assets/uls](assets/uls/README.md) from automatic formatting/linting. Preserve
+the local icon adaptation: `language.svg` uses `fill="currentColor"`; `.uls-trigger`
+uses 24px left padding, its `.icon` aligns vertically, and `.icon svg` uses
+`height: 1em; /* Match text size. */` instead of a background-image icon.
+Verify provenance before replacing assets; the documented [upstream comparison
+baseline](https://github.com/wikimedia/jquery.uls/compare/077c71408284f446b626b656ce206e6ed3af705c...master)
+is `077c71408284f446b626b656ce206e6ed3af705c`.
 
 ## Trusted Request Context and Session Policy
 
@@ -169,9 +168,7 @@ dispatches Tracy, synchronizes the snapshot, and resolves identity once.
 `getIdentity()` also requests state; custom bootstraps must tolerate absent `$_SESSION`. Raw `$_SESSION` writes do not start persistence.
 
 `requireSession()` needs the controller's bound starter (or an already active
-session); it is not a standalone session initializer for configuration closures or
-isolated model tests. Share the validated request context between custom-bootstrap
-debug selection and the controller, rather than resolving a second snapshot.
+session); it is not a standalone session initializer for configuration closures or isolated model tests.
 
 `/api/csrf` is an explicit GET bootstrap with `X-Seablast-CSRF: 1` and Fetch Metadata
 checks, no prior token, and forced no-store. Never grant it permissive CORS.
@@ -182,22 +179,16 @@ or CSRF to avoid session allocation. Early application sessions defeat this opti
 
 ## Authentication and Authorization
 
-The controller creates `SB_IDENTITY_MANAGER` with `$configuration->mysqli()` and
-optionally calls `setTablePrefix()`/`setCookiePath()`. Preserve interface behavior,
+Preserve [identity construction, role checks, and 401/403 behavior](README.md#authentication-and-authorisation),
 identity-once resolution, runtime user fields, and user injection into DB logging.
-Unauthenticated protected routes use `APP_MAPPING_401` when configured, otherwise
-401; authenticated users with an unlisted role receive 403.
 
 ## Database Contract
 
-[SeablastConfiguration](src/SeablastConfiguration.php) lazily exposes `mysqli()` and
-`pdo()` using `conf/phinx.local.php`. Defaults select `development`; an absent
-`SB_PHINX_ENVIRONMENT` falls back to Phinx `default_environment`.
-Preserve write-query logging, SQL panel collection, and `setUser()` propagation to
-existing and future adapters. `dbmsTablePrefix()` initializes PDO if needed.
-Keep deprecated `dbms()`/`dbmsStatus()` compatibility unless deliberately breaking it.
-Bootstrap must annotate PDO failures only if its adapter already exists; never
-initialize it to report an exception from independent application persistence.
+Preserve [lazy adapters, Phinx selection, and deprecated aliases](README.md#database-adapters),
+write-query logging, SQL panels, and `setUser()` propagation to existing and future
+adapters. `dbmsTablePrefix()` initializes PDO if needed. Bootstrap must annotate
+PDO failures only if its adapter already exists; never initialize it to report
+an exception from independent application persistence.
 
 ## Admin Contract
 
@@ -205,20 +196,15 @@ initialize it to report an exception from independent application persistence.
 <a id="color-field-security"></a>
 <a id="important-admin-caveats"></a>
 
-Use [Administration](README.md#administration) for permissions, query parameters,
-color validation, and limitations. Preserve table and column checks together.
-`AdminHelper` hardcodes roles 1/2: table permissions merge, but admin column lists
-replace editor lists for the same table/access type. Updates require a nonzero
-integer-cast `id` and target a literal `id` column; arbitrary primary keys are unsupported.
-Row listing also indices results by `id`; the selected column lists must include it.
-Insert/delete flags do not implement those workflows. Color values and filter
-options must remain safe in both Latte output and DOM construction.
+Preserve the [administration contract](README.md#administration): table and column
+checks together, role 1/2 inheritance, literal `id` row keys and updates, and
+permission-only insert/delete flags. Keep color values and filter options safe in
+both Latte output and DOM construction; retain escaped invalid-value display.
 
 ## Under Construction Mode
 
-Inactive `FLAG_WEB_RUNNING` serves application `under-construction.html` or the
-bundled fallback and exits. Only a verified debug client bypasses it. Keep nonce
-placeholder replacement on both files; they are read as HTML, not executed.
+Preserve [maintenance access and early exit](SECURITY.md#maintenance-mode). Read
+both application and bundled HTML as data, never execute it; replace the nonce placeholder in both.
 
 ## Browser Security Header Contract
 
@@ -263,37 +249,44 @@ navigation; do not describe them as a complete application or admin CRUD system.
 
 ## Change Checklist for Maintainers
 
-Review each affected boundary: bootstrap/context, configuration/defaults, route/auth
-fallbacks, model/view responses, template overrides/assets, lazy DB/diagnostics,
-admin permissions, and documentation/tests. Keep app-facing summaries aligned with
-the canonical public contract and the architecture overview when behavior changes.
+Inspect `git status` first. Review affected bootstrap/context, configuration, route/auth,
+model/view, template/assets, lazy DB/diagnostics, and admin boundaries. Update canonical
+contracts, affected guide links/summaries, release notes, and behavior tests together.
 
 ## Testing and Local Development
 
-- Install dependencies in PowerShell with `$env:COMPOSER_CACHE_DIR = "$PWD\.composer-cache"`
-  then `php "C:\ProgramData\ComposerSetup\bin\composer.phar" install`.
-  Do not modify Composer itself or run self-update.
-- PHPUnit: `php vendor/bin/phpunit --bootstrap vendor/autoload.php --do-not-cache-result`.
-  DB tests require `conf/phinx.local.php` and the `testing` environment. See
-  [conf/phinx.dist.php](conf/phinx.dist.php) and [CI](.github/workflows/polish-the-code.yml).
-- On Windows run helpers through Git Bash, never directly from PowerShell:
-  `& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan"`, then
-  `& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan-remove"` for cleanup.
+PowerShell commands (do not modify Composer itself or run `self-update`):
+
+```powershell
+$env:COMPOSER_CACHE_DIR = "$PWD\.composer-cache"
+php "C:\ProgramData\ComposerSetup\bin\composer.phar" install
+php vendor/bin/phpunit --bootstrap vendor/autoload.php --do-not-cache-result
+```
+
+DB tests require `conf/phinx.local.php` and the `testing` environment; see
+[conf/phinx.dist.php](conf/phinx.dist.php) and [CI](.github/workflows/polish-the-code.yml).
+On Windows use Git Bash for shell helpers; run PHPStan setup/analysis, then cleanup:
+
+```powershell
+& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan"
+& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan-remove"
+```
+
 - Run affected `node tests/*.test.cjs` scripts individually; rendered-template
   regressions also require PHP and Composer dependencies. CI runs all scripts.
 - For documentation-only edits, inspect the diff, check links/anchors, and run
   `git diff --check`. State exactly which checks ran and any blockers.
 
-Regression entry points: `RequestContextHttpTest` for real bootstrap, cookie,
-session, CSRF, header and error flows; `SeablastRequestContextTest`/
-`SeablastRequestHostTest` for trust parsing; `SecurityHeadersTest`/
-`TemplateSecurityTest` for policy/templates; `GenericRestApiJsonModelTest`,
-`ApiErrorModelTest`, `ClientErrorRateLimiterTest` for input/limits/concurrency;
-`AdminColorSecurityTest` plus `admin-color`, `banner-manager`, `csrf-token`, and
-`error-logger` JavaScript tests for browser contracts.
+| Affected contract | Regression entry points in `tests/` |
+| --- | --- |
+| Bootstrap, cookies, sessions, CSRF, headers, errors, route IDs | `RequestContextHttpTest.php` |
+| Trust parsing | `SeablastRequestContextTest.php`, `SeablastRequestHostTest.php` |
+| Header policy and templates | `SecurityHeadersTest.php`, `TemplateSecurityTest.php` |
+| JSON input, reporting limits/concurrency | `GenericRestApiJsonModelTest.php`, `ApiErrorModelTest.php`, `ClientErrorRateLimiterTest.php` |
+| Browser contracts and admin colors | `AdminColorSecurityTest.php`; `admin-color`, `banner-manager`, `csrf-token`, `error-logger` `.test.cjs` files |
 
 ## Documentation Policy
 
-Keep unique details in the document for their audience. Update README usage,
-SECURITY policy details, starter-kit actions, maintainer invariants, architecture
-when affected, release notes, and behavior tests without duplicating full explanations.
+Use the [ownership table](#companion-documentation); link directly to canonical
+sections instead of copying explanations. Preserve useful examples, edge cases,
+legacy anchors, and unresolved TODOs; distinguish planned behavior from implementation.

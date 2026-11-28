@@ -4,11 +4,22 @@
 [![Latest Stable Version](https://img.shields.io/packagist/v/seablast/seablast.svg)](https://packagist.org/packages/seablast/seablast)
 [![Polish the code](https://github.com/WorkOfStan/seablast/actions/workflows/polish-the-code.yml/badge.svg)](https://github.com/WorkOfStan/seablast/actions/workflows/polish-the-code.yml)
 
-Seablast is a minimalist PHP MVC runtime installed with Composer. Applications
-provide configuration, exact-path routes, models, and Latte templates. Core supplies
-request handling, database adapters, logging, and error responses; optional
+Seablast is a minimalist PHP MVC framework installed with [Composer](https://getcomposer.org/).
+It helps you build complex web applications while keeping their structure simple and maintainable:
+
+- configure routes for the built-in controller,
+- add models for your application's business logic,
+- optionally customize the bundled view templates.
+
+Configuration connects these components, so you can build your application without writing a custom controller.
+
+Core supplies request handling, database adapters, logging, and error responses; optional
 [Auth](https://github.com/WorkOfStan/seablast-auth) and
 [I18n](https://github.com/WorkOfStan/seablast-i18n) packages add identity and language support.
+
+## Documentation
+
+Choose a guide for your task:
 
 - [Application guide](AGENT-STARTER-KIT.md): build or migrate an application.
 - [Architecture](src/README.md): core components and request/response lifecycle.
@@ -17,14 +28,15 @@ request handling, database adapters, logging, and error responses; optional
 
 ## Installation
 
-Start from the [Seablast Dist template](https://github.com/WorkOfStan/seablast-dist),
-or add the runtime to an existing Composer project:
+Start from the [Seablast Dist template](https://github.com/WorkOfStan/seablast-dist) where everything is prepared.
+
+Or add the Seablast framework package to an existing Composer project:
 
 ```sh
 composer require seablast/seablast
 ```
 
-Configure the application as below, make `cache/` and `log/` writable by PHP, and
+Then configure the application as below, make `cache/` and `log/` writable by PHP, and
 route web requests to `vendor/seablast/seablast/index.php`. Protect configuration,
 source, logs, and private storage from direct web access; see the
 [deployment safeguards](SECURITY.md#deployment-safeguards).
@@ -33,11 +45,11 @@ source, logs, and private storage from direct web access; see the
 
 Existing configuration files run from lowest to highest priority:
 
-1. [conf/default.conf.php](conf/default.conf.php)
-2. `APP_DIR/vendor/seablast/auth/conf/app.conf.php` (if dependency defined)
-3. `APP_DIR/vendor/seablast/i18n/conf/app.conf.php` (if dependency defined)
-4. `APP_DIR/conf/app.conf.php` (optional)
-5. `APP_DIR/conf/app.conf.local.php` (optional)
+1. [conf/default.conf.php](conf/default.conf.php) (default Seablast parameters)
+2. `APP_DIR/vendor/seablast/auth/conf/app.conf.php` (automatic, if present)
+3. `APP_DIR/vendor/seablast/i18n/conf/app.conf.php` (automatic, if present)
+4. `APP_DIR/conf/app.conf.php` (optional, app parameters)
+5. `APP_DIR/conf/app.conf.local.php` (optional, environment parameters)
 
 Each returns a callable receiving `SeablastConfiguration`. For example:
 
@@ -59,13 +71,24 @@ return static function (SeablastConfiguration $SBConfig): void {
 `set*()` replaces values; `setArrayArrayString()` replaces one property/key entry.
 `addArrayString()` appends strings and initializes a missing property;
 `addArrayArrayString()` merges strings into a property/key entry, initializing it
-when absent. Reuse existing constants for existing settings.
+when absent. Reuse `SeablastConstant`, `AuthConstant`, and `I18nConstant` for existing
+settings; new application configuration keys must not use the framework's `SB` prefix.
+
+### Database adapters
 
 The lazy `mysqli()` and `pdo()` adapters read `APP_DIR/conf/phinx.local.php`.
 `SB_PHINX_ENVIRONMENT` selects the environment (`development` in defaults); only
-when absent does Phinx's `environments.default_environment` apply. Applications may
-use independent persistence; its PDO failures do not initialize Seablast's adapter
-for diagnostics. `dbms()`/`dbmsStatus()` are deprecated aliases for the MySQLi APIs.
+when absent does Phinx's `environments.default_environment` apply.
+
+Applications can also manage their own database connections without using Seablast's
+adapters. If such a connection throws a `PDOException`, Seablast reports the original
+exception without opening its own database connection just to display SQL diagnostics.
+It marks its PDO debug panel as having an error only if its PDO adapter already exists.
+
+<!-- TODO remove in 0.3.x -->
+`dbms()`/`dbmsStatus()` are deprecated aliases for the MySQLi APIs.
+
+### Server logging
 
 Optionally set `SB_LOG_DIRECTORY` to change the default `APP_DIR . '/log'` location for framework
 and query logs. Use `Tracy\Debugger::log()` with an explicit `Tracy\ILogger` severity;
@@ -116,25 +139,33 @@ use separate paths or branch on `REQUEST_METHOD` in the model.
 
 | Mapping key | Meaning                                                                               |
 | ----------- | ------------------------------------------------------------------------------------- |
-| `model`     | (optional) Fully qualified application model class; optional for template-only routes |
+| `model`     | (optional) Fully qualified application model class; omit for template-only routes    |
 | `template`  | (optional) One Latte template name without `.latte`                                   |
 | `roleIds`   | (optional) Comma-separated allowed role IDs; requires an identity manager             |
-| `id`        | (optional) Required GET parameter, validated integer in `SB_GET_ARGUMENT_ID`          |
-| `code`      | (optional) Required GET parameter, restricted string in `SB_GET_ARGUMENT_CODE`        |
+| `id`        | (optional) Name of a required GET parameter; validated int in `SB_GET_ARGUMENT_ID`    |
+| `code`      | (optional) Name of a required GET parameter; restricted string in `SB_GET_ARGUMENT_CODE` |
 | `session`   | (optional) `required` (default) or `auto`; other values are configuration errors      |
 
 Missing routes fall back to `/error`, including missing API routes; this does not
-create a JSON error automatically. Missing required parameters also select an error.
-`code` rejects empty values, controls, quotes, backslashes, semicolons, `#`, and SQL
-comment markers. Models must still validate identifiers, optional parameters,
-resource access, and HTTP methods.
-The `id` mapping accepts only integers. Valid values are cast to int and stored in `SB_GET_ARGUMENT_ID`; models must still enforce domain-specific ranges (such as positive IDs) and resource access.
+create a JSON error automatically. The default `/error` mapping uses `session => auto`.
+Missing required parameters select a 404.
+
+- `id` accepts signed decimal integers within PHP's integer range, then stores an
+  int in `SB_GET_ARGUMENT_ID`. Whitespace, leading zeros, arrays, and overflow select
+  a 404. Zero and negative values are allowed by routing.
+- `code` rejects empty values, controls, quotes (including backticks), backslashes,
+  semicolons, `#`, and SQL comment markers. Models still validate domain-specific values.
+- Models enforce identifier ranges (such as positive IDs), optional parameters,
+  resource access, and HTTP methods. For example, an optional `?id=` needs local validation.
+
+For a complete mapping example and session adoption steps, see
+[application routing](AGENT-STARTER-KIT.md#routing).
 
 ## Model
 
 Application models follow [SeablastModelInterface](src/SeablastModelInterface.php):
 `__construct(SeablastConfiguration $configuration, Superglobals $superglobals)`
-and `knowledge(): stdClass`. Return an object, not an array. The wrapper adds
+and `knowledge(): stdClass`. Return an object, not an array. The wrapper overwrites
 `csrfToken` (active session's `sb_json` token, otherwise null).
 
 | Result property  | Behavior                                                                               |
@@ -151,13 +182,17 @@ The [application guide](AGENT-STARTER-KIT.md#models-and-responses) covers implem
 
 ## View
 
-With `LATTE_TEMPLATE = 'views'` and the normal vendor working directory, Seablast
-first looks for each template in `APP_DIR/views/`, then in the library's `views/`.
-A different `LATTE_TEMPLATE` changes both lookup paths; it does not automatically
-fall back to the bundled `views/`. Missing files raise `MissingTemplateException`.
-See [the exact relative lookup paths](AGENTS.md#view-and-template-contract) before
-changing the bootstrap location or working directory. The view supplies
-`configuration` and the request's `cspNonce`, overwriting model-provided values.
+Template lookup is relative to the working directory, in this order:
+
+1. `../../../<LATTE_TEMPLATE>/<template>.latte`
+2. `<LATTE_TEMPLATE>/<template>.latte`
+
+With `LATTE_TEMPLATE = 'views'` and the normal vendor working directory, these are
+the application's `views/`, then the library's `views/`. Changing `LATTE_TEMPLATE`
+changes both paths; there is no additional fallback to bundled `views/`.
+Missing files raise `MissingTemplateException`. Test lookup and inheritance when
+changing the bootstrap location. The view supplies `configuration` and the request's
+`cspNonce`, overwriting model-provided values.
 
 Extend the bundled layout with `{layout '../vendor/seablast/seablast/views/BlueprintWeb.latte'}`,
 and override `nav.latte`/`footer.latte` as needed. Define `SB_WEB_FORCE_ASSET_VERSION`
@@ -330,20 +365,14 @@ See [JSON and form requirements](SECURITY.md#forms-json-apis-and-csrf),
 ### ULS (Universal Language Selector jQuery library)
 
 `BlueprintWeb.latte` includes optional i18n assets when
-`I18nConstant::FLAG_SHOW_LANGUAGE_SELECTOR` is enabled. Core also contains a
-vendored [ULS tree](assets/uls/README.md); exclude third-party assets from automatic
-formatting/linting. Preserve the local icon adaptation when updating that tree:
-`language.svg` uses `fill="currentColor"`; `.uls-trigger` uses 24px left padding,
-its `.icon` aligns vertically, and `.icon svg` uses
-`height: 1em; /* Match text size. */` instead of a background-image icon.
-The documented [upstream comparison
-baseline](https://github.com/wikimedia/jquery.uls/compare/077c71408284f446b626b656ce206e6ed3af705c...master)
-is `077c71408284f446b626b656ce206e6ed3af705c`; verify provenance before replacing assets.
+`I18nConstant::FLAG_SHOW_LANGUAGE_SELECTOR` is enabled. For core's vendored
+[ULS tree](assets/uls/README.md), follow the
+[asset maintenance rules](AGENTS.md#vendored-uls-assets).
 
 ## Notes
 
-- the constant `APP_DIR` = the directory of the current application (or the library, if deployed directly)
-- don't start the value of a constant for a configuration field in the app.conf.php with SB to prevent value collision
+`APP_DIR` is the application directory (or the library directory when deployed directly).
+Configuration key naming and merge behavior are covered under [Configuration](#configuration).
 
 ## Framework directory description
 

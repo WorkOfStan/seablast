@@ -1,50 +1,47 @@
 # Seablast Logic Overview
 
-Seablast connects an incoming request to your application's logic and presentation through MVC.
-Your application provides configuration, routes, models, and templates; the framework coordinates the request lifecycle.
+Applications provide configuration, exact-path routes, models, and Latte templates.
+Seablast coordinates them through these components:
 
-Before constructing the runtime, the bootstrap locates the application, loads its autoloader, and initializes Tracy in production mode.
+| Component | Responsibility and contract |
+| --- | --- |
+| [SeablastSetup](SeablastSetup.php) | Build one `SeablastConfiguration` from [ordered configuration layers](../README.md#configuration). |
+| [SeablastController](SeablastController.php) | Prepare environment/cookies; select an `APP_MAPPING` entry, session policy, and access outcome. |
+| [SeablastModel](SeablastModel.php) | Construct the mapped app model with configuration and request/session `Superglobals`; call `knowledge(): stdClass`. Without a model, start with an empty object. |
+| [SeablastView](SeablastView.php) | Consume `getParameters()`, add `configuration`/`cspNonce`, and apply the [response contract](../README.md#model), including `httpCode`. |
 
-1. **SeablastSetup — configuration**: Combines framework defaults, optional package settings, and
-   your application's and environment configuration into one `SeablastConfiguration`.
+## Request Flow
 
-2. **SeablastController — request routing**: Prepares the request environment and cookie policy,
-   selects an exact-path route from `SeablastConstant::APP_MAPPING`, decides whether a session is
-   required, and enforces access through the configured identity manager. The route identifies your
-   application's model and template.
-
-3. **SeablastModel — application logic**: Creates the mapped application model with configuration
-   and `Superglobals` (request and session data), then calls its `knowledge()` method. Your model
-   performs the application logic and returns a `stdClass` containing response data. Seablast adds
-   `csrfToken` (an active session token or null) and passes the object to the view through
-   `getParameters()`. Routes without a model start with an empty object, so they can render a
-   template without custom logic.
-
-4. **SeablastView — response**: Uses the model's data to render the selected Latte template, with
-   `configuration` and the request policy's `cspNonce` available to the template. Your model can
-   instead set `rest` for a JSON response or `redirectionUrl` for a redirect, and optionally set
-   `httpCode` for the response status. Use one response mode per result.
+The bootstrap locates the application, loads its autoloader, and starts Tracy in
+production mode. The diagram shows normal flow; early exits are described below.
 
 ```mermaid
 flowchart TD
-    A["SeablastSetup: combine configuration"] --> V["Bootstrap: security headers and verified request context"]
-    V --> B["SeablastController: route, session decision, access rules"]
-    B --> C["SeablastModel: call your model's knowledge() if mapped"]
-    C --> D["Response data + csrfToken (string or null)"]
-    D -->|SeablastModel::getParameters| E["SeablastView"]
-    E -->|template| F["HTML using Latte"]
-    E -->|rest| G["JSON"]
-    E -->|redirectionUrl| H["Redirect"]
+    Setup["SeablastSetup"] --> Bootstrap["Bootstrap: headers and request context"]
+    Bootstrap --> Controller["SeablastController"]
+    Controller --> Model["SeablastModel: application knowledge or empty object"]
+    Model -->|"stdClass + csrfToken via getParameters()"| View["SeablastView"]
+    View -->|"template"| HTML["Latte HTML"]
+    View -->|"rest"| JSON["JSON"]
+    View -->|"redirectionUrl"| Redirect["Location + redirection template"]
 ```
 
-The diagram shows normal application flow. Bootstrap applies security headers and
-validates one request-context snapshot before enabling Tracy development mode.
-The controller shares that snapshot for host, HTTPS, client IP, and cookie decisions.
-Request validation, maintenance, or access rules can stop processing or select an
-error response. Session startup synchronizes `Superglobals` and reapplies headers;
-models can request it explicitly before output. The view reapplies the same policy
-and exposes SQL/HTTP diagnostic panels around response selection.
+Preserve these ordering constraints:
 
-For practical application setup, see [AGENT-STARTER-KIT.md](../AGENT-STARTER-KIT.md).
-For public configuration and response contracts, see [README.md](../README.md).
-For maintenance invariants and verification, see [AGENTS.md](../AGENTS.md).
+1. Apply headers before validating one immutable request-context snapshot. Invalid context
+   exits with generic HTTP 400 before session creation. Only a verified context can enable Tracy development
+   mode; share that snapshot for host, HTTPS, client IP, and cookie decisions.
+2. Prepare environment/cookie policy before session startup. Maintenance runs before
+   routing, retains session startup, renders static HTML, and exits unless debug access allows bypass.
+3. Select the route (or `/error` fallback), decide whether state is needed, then
+   authenticate/authorize and validate mapped parameters. Access failures select the
+   configured login mapping or an error; see [routing](../README.md#routing) and
+   [authorization](../README.md#authentication-and-authorisation).
+4. Session startup synchronizes `Superglobals` and reapplies headers. Models may
+   [request state before output](../SECURITY.md#potentially-stateless-pages).
+   The wrapper then overwrites `csrfToken` with the active session's token or null.
+5. The view reapplies the same header policy and exposes SQL/HTTP diagnostic panels
+   around response selection. Use one response mode per result.
+
+Build applications with the [starter kit](../AGENT-STARTER-KIT.md); preserve core
+[maintenance invariants and validation](../AGENTS.md) when changing this flow.

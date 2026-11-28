@@ -35,6 +35,13 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - docs: Consolidate public, application-agent, maintainer, and architecture documentation; correct administration limits and inheritance, database defaults, and unsupported runtime claims.
 - docs: Extract shared security configuration and deployment guidance into SECURITY.md, retain README anchor summaries, and link agent guides directly to the canonical sections.
 - docs: Restore documentation anchors and integration details; clarify template lookup, Phinx configuration, admin row requirements, conditional sessions, JSON test overrides, and private-response headers against the implementation.
+- Consolidate agent documentation around canonical contracts, label application and repository trees, and clarify the MVC flow, route validation, and maintainer verification entry points.
+- Condense the security reference with policy and response tables, focused subsection links, and a proxy-trust flowchart verified alongside the MVC diagram with Mermaid CLI.
+- Rewrite the README introduction to explain configuration-driven MVC development with the built-in controller, application models, and optional template customization.
+- Label the README guide links as documentation and introduce their purpose separately from the framework overview.
+- Clarify that the installation command adds the Seablast framework package to an existing Composer project.
+- Remove the resolved configuration-priority review comment; retain the existing precedence and replacement explanation.
+- Explain how PDO exceptions from application-managed database connections are reported without initializing Seablast's own adapter.
 
 ### Security
 

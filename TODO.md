@@ -6,7 +6,7 @@ All planned changes to this project are documented in this file.
 
 - 240111, Messages from server and Ajax to user friendly closable banners; how to localize these messages - by some l10n?
 - 240119, APP_MAPPING restrictToGroups (actually roles) 1-admin, 2-editor(contentAdmin), 3-user, other can be added in the app (use constants instead of magic numbers)
-- introduce systematic FriendlyURL support in Seablast I18n - with the blog feature
+- 261031, introduce systematic FriendlyURL support in Seablast I18n - with the blog feature
 
 ## UX
 
@@ -14,7 +14,7 @@ All planned changes to this project are documented in this file.
 
 ## CSS style
 
-- 251022, fix assets/seablast.css to use kebab-case and then allow the CSS validation again
+- 251022, fix assets/seablast.css to use kebab-case and then allow the CSS validation again, TODO - switch 0.2.x to 0.3.x
 
 ```txt
      43:12  ✖  Expected keyframe name "floatBanner" to be kebab-case       keyframes-name-pattern

@@ -28,32 +28,30 @@ $SBConfig->setArrayString(SeablastConstant::SB_ALLOWED_HOSTS, [
 ]);
 ```
 
-Use only the entries needed in each environment. This prevents forged Host headers
-from controlling `SB_APP_ROOT_ABSOLUTE_URL` and downstream links. Entries are hosts
-with optional explicit ports, not URLs or CIDRs; wildcards are not supported.
-DNS names are case-insensitive and IPv6 addresses are normalized. IPv6 must use
-brackets. Ports must be 1-65535 without leading zeros and must match explicitly:
-`localhost` does not allow `localhost:8080` or even an explicit `localhost:80`.
-Use ASCII/Punycode DNS names without a trailing dot.
+Use only entries needed in each environment to prevent forged Host headers from
+controlling `SB_APP_ROOT_ABSOLUTE_URL` and downstream links.
 
-Validation runs before sessions, maintenance output, and Tracy development mode.
-Missing or malformed request Host values and hosts outside a configured nonempty
-list return a generic HTTP 400. Malformed configuration raises a configuration
-exception. The normalized request authority is used for URLs; no canonical-origin
-redirect is introduced. Forwarded host/port headers remain ignored; proxies must
-preserve a permitted public Host. The web server must reject duplicate Host header
-fields before PHP, since its server snapshot may already hide duplicates.
+| Entry | Rules |
+| --- | --- |
+| Host authority | Hostname or IP, optionally with an explicit port; no URLs, CIDRs, or wildcards |
+| DNS | Case-insensitive ASCII/Punycode; no trailing dot |
+| IPv6 | Brackets required; addresses are normalized |
+| Port | 1-65535, no leading zeros; exact match, so `localhost` allows neither `localhost:8080` nor `localhost:80` |
 
-A missing or empty list accepts syntactically valid
-hosts and emits only a static DEBUG reminder to define `SB_ALLOWED_HOSTS`. The
-normal configured logger filters this reminder through `SB_LOGGING_LEVEL` (5 for
-debug). No request Host value is included in the reminder. Fill the list to enable
-Host allow-list protection; retain web-server host restrictions in the meantime.
+Before sessions, maintenance, or Tracy development mode, missing/malformed Host
+values and nonmembers of a nonempty allow-list receive generic HTTP 400. Malformed
+configuration raises a configuration exception. URLs use the normalized authority;
+there is no canonical-origin redirect. Proxies must preserve an allowed public Host;
+forwarded host/port headers are ignored. Reject duplicate Host fields at the web
+server, before PHP's snapshot can hide them.
+
+A missing/empty list accepts syntactically valid hosts and emits a static DEBUG
+reminder through the configured logger (`SB_LOGGING_LEVEL` 5), without the submitted
+Host. Populate the list to enforce membership; retain web-server host restrictions.
 
 ## Reverse proxies and session cookies
 
-Direct HTTP/HTTPS deployments need no proxy configuration. Behind a reverse proxy,
-configure its exact IP addresses in the application configuration closure:
+Direct deployments need no proxy configuration. Behind a proxy, configure exact IPs:
 
 ```php
 $SBConfig
@@ -63,64 +61,65 @@ $SBConfig
     ->setString(SeablastConstant::SB_SESSION_SET_COOKIE_PARAMS_DOMAIN, '');
 ```
 
-Trusted proxies must overwrite `X-Forwarded-Proto` with one `http` or `https`
-value describing the external connection and sanitize or correctly append
-`X-Forwarded-For`. At the public edge, discard any client-supplied forwarding
-values. For multiple proxies, preserve the verified external scheme and append
-the actual upstream peer to the client IP chain. Keep `REMOTE_ADDR` as the
-transport peer; do not independently rewrite it from headers in the web server.
-List every trusted hop using exact IPv4/IPv6 addresses, without CIDRs or wildcards.
+- At the public edge, discard client-supplied forwarding values. Set
+  `X-Forwarded-Proto` to one external `http` or `https` value; sanitize `X-Forwarded-For`.
+- Across multiple proxies, preserve that verified scheme and append the actual
+  upstream peer to the IP chain. List every trusted hop by exact IPv4/IPv6, without CIDRs/wildcards.
+- Keep `REMOTE_ADDR` as the transport peer; never rewrite it from forwarding headers.
 
-The shared request context ignores forwarding headers from untrusted peers.
-For a trusted peer, missing or malformed required metadata returns HTTP 400
-before creating a session. Client resolution walks the IP chain from right to
-left and stops at the first untrusted address. That verified client controls
-Tracy development mode and maintenance bypass only through an exact match in
-`DEBUG_IP_LIST`. The default empty list denies both, including for localhost.
-An unknown client or an all-trusted chain grants neither.
-Only `X-Forwarded-For` and `X-Forwarded-Proto` are supported; no forwarding-header
-family is automatically detected. Configure `SB_ALLOWED_HOSTS` as described above
-to restrict the Host authority used for absolute URLs.
+### Proxy trust resolution
 
-Direct local development and localhost maintenance bypass require explicit opt-in
-in the application's local configuration closure:
+`SeablastRequestContext` resolves the external scheme and client:
+
+```mermaid
+flowchart TD
+    Peer{"REMOTE_ADDR in SB_TRUSTED_PROXIES?"} -->|"No"| Direct["Ignore forwarding headers; use direct scheme and peer IP"]
+    Peer -->|"Yes"| Metadata{"Valid X-Forwarded-Proto and X-Forwarded-For?"}
+    Metadata -->|"No"| Reject["HTTP 400 before session creation"]
+    Metadata -->|"Yes"| Forwarded["Use external scheme; scan IP chain from right to left"]
+    Forwarded --> Client["First untrusted IP; null if all hops trusted"]
+```
+
+Only these two forwarding headers are supported; no header family is auto-detected.
+Tracy development mode and maintenance bypass require an exact verified-client
+match in `DEBUG_IP_LIST`. Empty lists, unknown clients, and all-trusted chains grant
+neither, including localhost. Absolute URLs still follow the [Host policy](#allowed-request-hosts).
+
+For direct local development/maintenance bypass, explicitly opt in:
 
 ```php
 $SBConfig->setArrayString(SeablastConstant::DEBUG_IP_LIST, ['127.0.0.1', '::1']);
 ```
 
-Use these entries only for direct local requests. Behind a proxy, configure the
-actual proxy addresses in `SB_TRUSTED_PROXIES` and the actual developer client
-addresses in `DEBUG_IP_LIST`. Explicitly allowing an unconfigured shared proxy
-address (including localhost) exposes diagnostics and maintenance access to all
-clients using that proxy.
+Behind proxies, put proxy IPs in `SB_TRUSTED_PROXIES` and developer client IPs in
+`DEBUG_IP_LIST`. Allowing an unconfigured shared proxy (even localhost) exposes
+diagnostics and maintenance access to every client using it.
 
-Session cookies default to host-only, HttpOnly, `SameSite=Lax`, and Secure on
-verified HTTPS, including maintenance responses. Explicit `Strict` and `None`
-are supported; `None` on HTTP is a configuration error. For intentional sharing
-across trusted subdomains, configure a parent domain such as `example.com`;
-it must match the request hostname on a domain-label boundary. A leading dot is
-normalized away; IP addresses and single-label domains are rejected. Existing cookie
-lifetime and logical path settings remain available. Paths containing control
-characters or semicolons are rejected.
+### Session cookie policy
 
-When upgrading, review applications that relied on the previous Domain cookie:
-host-only cookies no longer provide subdomain sharing. Existing Domain cookies
-may coexist with new host-only cookies until they expire; arrange an explicit
-old-cookie expiry or session-name rotation if needed by your deployment.
-Cookies created by optional authentication packages have their own policy.
-If your application starts sessions before Seablast, apply this policy before
-`session_start()` yourself; the controller validates configuration but cannot
-retroactively secure an already-issued cookie.
+These rules also apply to maintenance responses:
 
-PHP 7.2 remains supported through an isolated SameSite compatibility path.
-The `TODO PHP-7.2` removal note in `SeablastSessionCookie` and `AGENTS.md` identifies
-the code and legacy tests to simplify when PHP 7.2 support ends.
+| Attribute | Default and constraints |
+| --- | --- |
+| Secure / HttpOnly | Secure on verified HTTPS; always HttpOnly |
+| SameSite | `Lax`; explicit `Strict` or `None` supported; `None` on HTTP is a configuration error |
+| Domain | Host-only by default. For trusted subdomain sharing, set a parent such as `example.com` matching the request hostname on a domain-label boundary. A leading dot is normalized away; IPs and single-label domains are rejected. |
+| Path / lifetime | Existing settings remain available; reject controls and semicolons in the logical path |
+
+When upgrading from Domain cookies, review subdomain sharing: old Domain and new
+host-only cookies can coexist until expiry. Expire old cookies or rotate the session
+name if needed. Authentication-package cookies have their own policy.
+For early application sessions, apply policy before `session_start()`; the controller
+validates configuration but cannot secure an already-issued cookie retroactively.
+
+<!-- TODO remove in 0.3.x -->
+PHP 7.2 uses an isolated SameSite compatibility path. The `TODO PHP-7.2` notes in
+`SeablastSessionCookie` and `AGENTS.md` identify code/tests to simplify when support ends.
 
 ## Potentially stateless pages
 
-Routes start a session by default (`'session' => 'required'`). Mark a page that can
-render for an anonymous visitor without session state as potentially stateless:
+Routes default to `'session' => 'required'`. Use `auto` for pages that can render
+without anonymous session state:
 
 ```php
 $SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/', [
@@ -130,32 +129,37 @@ $SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/', [
 ]);
 ```
 
-On an `auto` route, cookie-free GET/HEAD requests skip session startup, identity
-lookup, and CSRF token generation only when none of the following state triggers
-apply and the model does not explicitly request state. The same route starts or resumes a session
-for protected `roleIds`, other HTTP methods, an active/preset session, or a client
-explicitly allowed Tracy development mode. Nonempty string cookie values trigger
-startup for the PHP session cookie and the extra names in `SB_SESSION_AUTO_COOKIE_NAMES` (defaults:
-`sbLanguage` and `sbRememberMe`). Other cookies, such as analytics, do not.
-These cookies request state; normal authentication still validates the identity.
-Remember-me recovery remains the authentication package's responsibility.
-Unknown route session values are configuration errors.
+### Session triggers
 
-Set `SB_SESSION_AUTO_COOKIE_NAMES` with `setArrayString()` to replace the extra
-names or `addArrayString()` to append application preference/authentication cookies.
-The PHP session cookie is always checked, including custom `session_name()` values.
-A nonempty `sbLanguage` value triggers state even for the default language.
+An `auto` route skips session startup, identity lookup, and CSRF generation only
+when none of these triggers applies and the model does not request state:
 
-Models that discover a need for state call `$configuration->requireSession()` before
-accessing session state or producing output. This applies the prepared cookie policy,
-starts the session once, resolves identity, and refreshes `Superglobals->session`.
-The wrapper supplies `csrfToken = null` if the request stays session-free, or the
-usual `sb_json` token if a session is active. Keep form-rendering routes `required`,
-or request the session explicitly before the model returns. A plain login link does
-not require a session, but an embedded protected login form does.
+| Trigger | Start or resume state when... |
+| --- | --- |
+| Route protection | `roleIds` is nonempty |
+| HTTP method | Method is not GET/HEAD |
+| Existing state | Session is active or its ID is preset |
+| Diagnostics | Verified client is allowed Tracy development mode |
+| Cookie | PHP session cookie or a name in `SB_SESSION_AUTO_COOKIE_NAMES` has a nonempty string value (extra defaults: `sbLanguage`, `sbRememberMe`) |
 
-For an interaction initiated from a session-free page, obtain a token when the user
-acts, then include it in the existing protected request:
+Other cookies, such as analytics, do not trigger state. Cookies never prove
+authentication; identity validation and remember-me recovery remain the identity
+manager/authentication package's responsibility. Unknown route session values are configuration errors.
+
+For `SB_SESSION_AUTO_COOKIE_NAMES`, `setArrayString()` replaces extra names;
+`addArrayString()` appends preference/authentication cookies. The PHP session cookie
+is always checked, including custom `session_name()` values. Nonempty `sbLanguage` (bundled by I18n package)
+triggers state even for the default language.
+
+Call `$configuration->requireSession()` before accessing state or producing output:
+it uses the prepared cookie policy, starts the session once, resolves identity, and
+refreshes `Superglobals->session`. The wrapper supplies `csrfToken = null` without a
+session, otherwise the `sb_json` token. Protected forms need `required` or an explicit
+session request before model return; a plain login link needs neither.
+
+### Token bootstrap on interaction
+
+From a session-free page, obtain a token when the user acts, then submit it with the protected request:
 
 ```javascript
 import { getCsrfToken } from "/vendor/seablast/seablast/assets/scripts/seablast.js";
@@ -165,52 +169,56 @@ const token = await getCsrfToken(API_BASE, csrfToken);
 // Submit the existing JSON payload with csrfToken: token.
 ```
 
-The bridge also exposes `window.getCsrfToken`. Concurrent token requests share one
-request. The helper calls `GET /api/csrf` with `X-Seablast-CSRF: 1`, same-origin
-credentials, and redirects disabled. The endpoint requires `X-Seablast-CSRF: 1`;
-if `Sec-Fetch-Site` is present, only `same-origin` or `none` is accepted. Missing
-Fetch Metadata is tolerated for clients that do not send it. Header failures return
-`403`; other methods return `405`. The endpoint always
-uses `Cache-Control: no-store`. Do not grant cross-origin access to this endpoint.
-Model responses may set `noStore = true` to force this cache policy over the global
-override. Never cache personalized or token-bearing responses at the proxy/CDN.
+The bridge exposes `window.getCsrfToken`; concurrent calls share one request.
+The helper uses same-origin credentials with redirects disabled.
 
-Before opting in a route, adapt application forms and language-selector overrides
-to obtain the token on interaction rather than capturing a missing token at page load.
-Use an i18n release/override that obtains the token before its language POST and
-marks the `/api/language` lookup route `auto`; verify the installed package supports
-this contract. Do not fetch a token on page load, which would cancel the saving. `ErrorLogger` keeps
-messages local when given a
-missing token; update its `csrfToken` after an interaction if server logging is needed.
-Bump the application's asset version when deploying updated scripts.
+| `GET /api/csrf` requirement | Failure / behavior |
+| --- | --- |
+| Method is GET | Other methods: 405 |
+| `X-Seablast-CSRF: 1` | Missing/wrong value: 403 |
+| `Sec-Fetch-Site` is `same-origin` or `none`, if present | Other values: 403; missing Fetch Metadata is tolerated |
+| Response caching / access | Always `Cache-Control: no-store`; never grant cross-origin access |
 
-The default `/error` route uses `auto`, so missing routes can also avoid sessions
-for anonymous GET/HEAD requests. Audit application error-page overrides for session
-access and forms, and use `required` when needed.
+Model responses can force no-store with `noStore = true` even over global overrides.
+Never cache personalized or token-bearing responses at the proxy/CDN.
 
-This is a partial mitigation for SEC-015: unmarked routes, maintenance output,
-deliberate interactions, and forged/stale session cookies can still allocate
-sessions. Keep reliable storage cleanup and traffic limits.
-Applications starting sessions before Seablast cannot benefit from this optimization.
+Before opting in a route:
+
+- Adapt forms and language selectors to obtain tokens on interaction, never on page
+  load (which cancels the saving). Verify the installed i18n release/override obtains
+  a token before language POSTs and marks the `/api/language` lookup route `auto`.
+- Update `ErrorLogger.csrfToken` after interaction if server logging is needed;
+  messages without a token stay local.
+- Bump the application's asset version when deploying updated scripts.
+
+Default `/error` uses `auto`, including missing-route fallbacks. Audit error-page
+overrides for session access/forms and use `required` where needed.
+
+SEC-015 remains partially mitigated: unmarked routes, maintenance, interactions, and
+forged/stale cookies can allocate sessions. Retain storage cleanup and traffic limits.
+Early application sessions defeat this optimization.
 
 ## Forms, JSON APIs, and CSRF
 
 Protected JSON calls and form submissions must supply and validate `csrfToken`
 using the `sb_json` token ID. Session-free pages receive null and must explicitly
-[obtain state/token on interaction](#potentially-stateless-pages). `/api/csrf` is the
+[obtain state/token on interaction](#token-bootstrap-on-interaction). `/api/csrf` is the
 explicit bootstrap exception; do not grant it cross-origin access.
 
-`GenericRestApiJsonModel` requires `REQUEST_METHOD`, a JSON content type
-(`application/json` or a media type ending in `+json`), an object-shaped body of at
-most 1 MiB, and a valid token. It returns 400 for invalid JSON/shape, 401 for missing
-or invalid CSRF, 413 for excessive size, and 415 for unsupported/missing content type.
-The `JSON_INPUT` test override replaces the real HTTP body and bypasses its
-Content-Type and Content-Length checks. The injected string still receives the
-same byte-size, JSON-shape, and CSRF validation. Keep this override out of production
-request configuration. Subclasses may lower `JSON_INPUT_MAX_BYTES`, as `/api/error` does.
-Subclasses call `parent::knowledge()` and stop on `httpCode >= 400`; enforce allowed
-HTTP methods separately. Multipart and ordinary form models must validate CSRF
-manually; they do not use this JSON parser.
+`GenericRestApiJsonModel` requires `REQUEST_METHOD` and validates:
+
+| Input requirement | Rejection |
+| --- | --- |
+| `application/json` or a media type ending in `+json` | 415: missing/unsupported Content-Type |
+| Body at most 1 MiB | 413: excessive size |
+| Valid JSON object | 400: invalid JSON/shape |
+| Valid `sb_json` CSRF token | 401: missing/invalid token |
+
+Test-only `JSON_INPUT` replaces the body and bypasses Content-Type/Content-Length
+checks, but retains byte-size, shape, and CSRF validation. Never configure it for
+production requests. Subclasses may lower `JSON_INPUT_MAX_BYTES` (as `/api/error` does);
+call `parent::knowledge()` and stop on `httpCode >= 400`. Enforce HTTP methods
+separately. Multipart/ordinary form models validate CSRF manually, without this parser.
 
 JSON output always uses `application/json; charset=utf-8`, including in Tracy
 development mode.
@@ -218,20 +226,22 @@ When upgrading, remove the obsolete `FLAG_DEBUG_JSON` / `SB:debug:json` configur
 
 ## Browser security headers
 
-Dynamic responses default to same-origin framing (`frame-ancestors 'self'` and
-`X-Frame-Options: SAMEORIGIN`), `X-Content-Type-Options: nosniff`,
-`Referrer-Policy: strict-origin-when-cross-origin`, and `Cache-Control: no-store`.
-This includes anonymous HTML containing CSRF tokens, JSON, redirects, maintenance,
-and invalid-request responses. Static assets remain under web-server cache policy.
-HSTS remains a deployment choice: enable it only after reviewing HTTPS and subdomains.
+Defaults cover anonymous HTML with CSRF tokens, JSON, redirects, maintenance, and
+invalid-request responses. Static asset caching belongs to the web server; enable
+HSTS only after reviewing deployment HTTPS and subdomains.
 
-Content restrictions start in **report-only** mode; they do not yet block scripts
-or styles. Framing restrictions are always enforced separately. Bundled defaults
-allow same-origin resources, nonce-authorized inline scripts/styles, the exact
-bundled jQuery and WebHotkeys CDN paths, Google Fonts CSS at `/css2`, and fonts from
-`fonts.gstatic.com`. They prohibit objects and limit base URLs to the same origin,
-without `unsafe-inline` or `unsafe-eval`. Font file paths vary with font/browser,
-so that font origin is allowed rather than a fixed file URL.
+| Protection | Default |
+| --- | --- |
+| Framing (enforced) | `frame-ancestors 'self'` and `X-Frame-Options: SAMEORIGIN` |
+| MIME sniffing | `X-Content-Type-Options: nosniff` |
+| Referrer | `Referrer-Policy: strict-origin-when-cross-origin` |
+| Dynamic caching | `Cache-Control: no-store` |
+
+Content restrictions default to **report-only**: scripts/styles are not blocked.
+Defaults allow same-origin resources, nonce-authorized inline scripts/styles, exact
+bundled jQuery/WebHotkeys CDN paths, Google Fonts CSS `/css2`, and `fonts.gstatic.com`
+(font paths vary by font/browser). They prohibit objects and restrict base URLs to
+same-origin, without `unsafe-inline` or `unsafe-eval`.
 
 Configure the policy inside your application's configuration closure:
 
@@ -254,19 +264,25 @@ Do not configure fixed nonces. `frame-ancestors` and reporting are managed by th
 separate settings. Invalid modes, control characters, and directive separators
 inside tokens are rejected before headers are applied.
 
-`SB_CSP_MODE` accepts `report-only`, `enforce`, or `off`; `off` only disables content
-restrictions, not framing, MIME, referrer, or cache protection. Framing accepts
-`["'none'"]` to prohibit embedding, `["'self'"]` for same-origin embedding, or an
-explicit list of HTTP/HTTPS origins (optionally including `'self'`). The first two
-also emit `DENY` or `SAMEORIGIN`; explicit external origins omit X-Frame-Options.
+### CSP modes and framing
 
-Set `SB_CSP_REPORT_URI` to an existing local path such as `/csp-report` or an HTTPS
-URL with a path to collect reports through `report-uri`. No collector is bundled;
-protect and rate-limit your collector and consider sensitive URLs in reports.
-Without a destination, review browser-console violations. Review application
-templates, optional auth/i18n integrations, third-party assets, and Tracy diagnostics
-before switching to `enforce`. Report-only rollout does not constitute full SEC-009
-closure. A content policy does not replace escaping or Host validation.
+`SB_CSP_MODE` accepts `report-only` (report violations), `enforce` (block violations),
+or `off` (disable content restrictions). All modes retain framing, MIME, referrer,
+and cache protection. Configure framing separately:
+
+| `SB_FRAME_ANCESTORS` | Embedding allowed | `X-Frame-Options` |
+| --- | --- | --- |
+| `["'none'"]` | None | `DENY` |
+| `["'self'"]` | Same origin | `SAMEORIGIN` |
+| Explicit HTTP/HTTPS origins, optionally `'self'` | Listed origins | Omitted |
+
+`SB_CSP_REPORT_URI` accepts an existing local path (e.g. `/csp-report`) or HTTPS URL
+with a path for `report-uri`. No collector is bundled; protect/rate-limit yours and
+account for sensitive report URLs. Without a destination, inspect browser-console
+violations. Review templates, auth/i18n, third-party assets, and Tracy before `enforce`.
+Report-only does not close SEC-009; CSP never replaces escaping or Host validation.
+
+### Nonces and custom renderers
 
 The view supplies a framework-owned `cspNonce`. Application templates should use
 `<script nonce="{$cspNonce}">` and `<style nonce="{$cspNonce}">` for intentional inline
@@ -275,26 +291,28 @@ or validated DOM style properties. Bundled admin colors use validated
 `data-admin-color` attributes. Upgrade overridden admin/layout templates and bump
 your application's `SB_WEB_FORCE_ASSET_VERSION` when deploying changed assets.
 
-`SeablastConfiguration::securityHeaders()` lazily creates one immutable
-`SeablastSecurityHeaders` instance per request. Finish configuration before first
-use; do not reuse that configuration across requests in long-running workers.
-Custom bootstraps should call `securityHeaders()->apply()` before request parsing
-and output, and again after any session startup that sets cache headers. The core
-controller and view do this automatically. `getNonce()` supports custom renderers;
-`getHeaders()` exposes the validated header map. Renderers outside `SeablastView`
-must apply the same policy whose nonce they render. The bundled maintenance page
-keeps its CSS inline; the controller replaces `__SEABLAST_CSP_NONCE__` with the
-HTML-escaped response nonce. Application-provided maintenance HTML supports the
-same replacement after reading the HTML file: use `<style nonce="__SEABLAST_CSP_NONCE__">`
-for inline styles or the same nonce attribute on intentional inline scripts.
+For custom bootstraps/renderers:
 
-The framework owns these header names in PHP and preserves unrelated headers and
-cookies. Web-server/proxy CSP headers can coexist as additional restrictions;
-policies are intersected, not relaxed by the application. Coordinate those layers
-instead of expecting an application setting to override a stricter server policy.
-An explicit `SB_CACHE_CONTROL` override affects every dynamic response in that
-configuration: never enable public caching for personalized or token-bearing pages.
-PHP may retain more restrictive session-generated `Expires`/`Pragma` headers.
+1. Finish configuration before `SeablastConfiguration::securityHeaders()` first creates
+   its immutable `SeablastSecurityHeaders`. Never reuse the configuration across requests,
+   including in long-running workers.
+2. Call `securityHeaders()->apply()` before request parsing/output and again after
+   session startup changes cache headers. Core controller/view do this automatically.
+3. Render the same policy's nonce from `getNonce()`; `getHeaders()` exposes its
+   validated header map. Nonce retrieval alone does not apply headers.
+
+Maintenance HTML (bundled or application-provided) supports
+`<style nonce="__SEABLAST_CSP_NONCE__">` and the same attribute on intentional inline
+scripts. After reading the file, the controller replaces the placeholder with the
+HTML-escaped response nonce; bundled maintenance CSS stays inline.
+
+### Header ownership and caching
+
+Core owns these PHP header names and preserves unrelated headers/cookies.
+Web-server/proxy CSP policies intersect with application CSP; coordinate them,
+since application settings cannot relax stricter server policies. `SB_CACHE_CONTROL`
+affects every dynamic response in that configuration; never publicly cache personalized
+or token-bearing pages. PHP may retain stricter session-generated `Expires`/`Pragma` headers.
 
 ## Browser error reporting
 
@@ -308,13 +326,16 @@ diagnostics to `/api/error` through jQuery Ajax (default severity: `error`).
 
 ### Report format
 
-Messages must be nonempty strings up to 4,096 UTF-8 bytes; optional `page` strings
-are limited to 2,048 bytes. Optional `order` must be an integer from 1 to
-2,147,483,647. Severity is case-insensitive: `DEBUG`, `INFO`, `WARNING`, `ERROR`
-(default), `EXCEPTION`, or `CRITICAL`. Browser-supplied `EXCEPTION` and `CRITICAL`
-are recorded at their matching server severity. Reports are escaped single-line JSON
-records prefixed by `client_error`; do not include secrets in diagnostic messages.
-The request body is limited to 16 KiB and the escaped log record to 8 KiB.
+| JSON field | Contract |
+| --- | --- |
+| `csrfToken` | Required valid session-bound `sb_json` token |
+| `message` | Required nonempty string; at most 4,096 UTF-8 bytes |
+| `page` | Optional string; at most 2,048 UTF-8 bytes |
+| `order` | Optional integer, 1-2,147,483,647 |
+| `severity` | Optional string: case-insensitive `DEBUG`, `INFO`, `WARNING`, `ERROR` (default), `EXCEPTION`, or `CRITICAL`; each retains its matching server severity |
+
+Reports are escaped single-line JSON prefixed by `client_error`. Limits: 16 KiB
+request body, 8 KiB escaped log record including prefix. Never include secrets.
 
 ### Enablement, rate limits, and storage
 
@@ -325,34 +346,43 @@ session-bound CSRF token. To disable ingestion in your application configuration
 $SBConfig->flag->deactivate(SeablastConstant::FLAG_CLIENT_ERROR_LOGGING);
 ```
 
-Default limits count POST attempts, including invalid input: 20 per client per
-minute, 100 per application per minute, and 1,000 per application per hour.
-Configure positive integer limits with `SB_CLIENT_ERROR_CLIENT_PER_MINUTE`,
-`SB_CLIENT_ERROR_APP_PER_MINUTE`, and `SB_CLIENT_ERROR_APP_PER_HOUR`. Client
-addresses use the framework's trusted request context; changing sessions does not
-reset allowances. Visitors sharing an address share its allowance.
+Limits count POST attempts, including invalid input; configure positive integers:
 
-Counters are shared by PHP workers on one server. Fixed time windows can admit a
-burst at a window boundary; multiple servers have independent allowances. The
-bounded state file defaults to the system temporary directory, named using a hash
-of the canonical application directory. Set `SB_CLIENT_ERROR_RATE_LIMIT_FILE`
-to an absolute local file path to override it. Its parent directory must already
-exist, be writable by PHP, and be protected from other users. Keep it outside the
-public web tree; POSIX files must have private permissions, and Windows directories
-must have suitable ACLs. Use a local filesystem and PHP deployment with reliable
-file locking. Do not delete the state file during operation, as this resets limits.
+| Setting | Default |
+| --- | --- |
+| `SB_CLIENT_ERROR_CLIENT_PER_MINUTE` | 20 per client per minute |
+| `SB_CLIENT_ERROR_APP_PER_MINUTE` | 100 per application per minute |
+| `SB_CLIENT_ERROR_APP_PER_HOUR` | 1,000 per application per hour |
+
+Verified client IPs identify allowances: visitors sharing an address share its
+allowance; changing sessions does not reset it.
+
+Counters are shared by PHP workers per server; servers have independent allowances.
+Fixed windows permit boundary bursts. The bounded state file defaults to the system
+temporary directory, named by a hash of the canonical app directory. Override with
+an absolute local `SB_CLIENT_ERROR_RATE_LIMIT_FILE` path. Storage requirements:
+
+- Existing parent directory, writable by PHP and protected from other users, outside
+  the public web tree; private POSIX file permissions or suitable Windows directory ACLs.
+- Local filesystem/PHP deployment with reliable locking. Never delete the file during
+  operation: deletion resets limits.
 
 ### Responses and client behavior
 
-Responses use `200` for accepted reports, `400` for malformed data, `401` for
-invalid CSRF, `403` when disabled, `405` for non-POST methods, `413` for size limits,
-`415` for unsupported content types, `429` with `Retry-After` for rate limiting,
-and `503` when counter storage is unavailable or corrupt. Corrupt files require
-operator repair while ingestion is disabled; they are never silently reset.
-`ErrorLogger` pauses sending until `Retry-After` expires and stops sending from
-that instance after `403`, keeping console diagnostics without repeated banners.
-Reports during that pause are not queued or retried. Other failures retain their
-existing browser handling.
+| HTTP | Meaning / client behavior |
+| --- | --- |
+| 200 | Report accepted |
+| 400 | Malformed data |
+| 401 | Invalid CSRF |
+| 403 | Ingestion disabled; stop sending from this `ErrorLogger` instance |
+| 405 | Non-POST method |
+| 413 | Field, body, or escaped-record size limit exceeded |
+| 415 | Unsupported Content-Type |
+| 429 | Rate limited; pause sending until `Retry-After` expires |
+| 503 | Counter storage unavailable/corrupt; repair corrupt files with ingestion disabled, never silently reset |
+
+During a pause or after 403, console diagnostics continue without repeated banners.
+Paused reports are neither queued nor retried; other failures retain existing browser handling.
 
 ## Deployment safeguards
 
@@ -379,4 +409,4 @@ Inactive `FLAG_WEB_RUNNING` serves `APP_DIR/under-construction.html` (or the bun
 fallback) and exits. Only verified clients in `DEBUG_IP_LIST` bypass maintenance.
 This happens before route selection and retains session startup even for routes
 configured as `auto`. The file is read as static HTML, never executed as PHP; use
-the [maintenance nonce placeholder](#browser-security-headers) for inline styles/scripts.
+the [maintenance nonce placeholder](#nonces-and-custom-renderers) for inline styles/scripts.
