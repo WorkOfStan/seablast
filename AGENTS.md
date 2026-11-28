@@ -173,7 +173,8 @@ session); it is not a standalone session initializer for configuration closures 
 `/api/csrf` is an explicit GET bootstrap with `X-Seablast-CSRF: 1` and Fetch Metadata
 checks, no prior token, and forced no-store. Never grant it permissive CORS.
 The browser helper shares concurrent requests, rejects cross-origin bases/redirects,
-and permits retry after failure. Token-free `ErrorLogger` diagnostics stay local.
+and permits retry after failure. Without a CSRF token, `ErrorLogger` must write
+diagnostics only to the browser's developer console.
 Audit error-page and i18n overrides when adopting `auto`; do not weaken strict mode
 or CSRF to avoid session allocation. Early application sessions defeat this optimization.
 

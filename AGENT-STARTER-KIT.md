@@ -81,7 +81,9 @@ For `session => auto`, follow the [state triggers and token bootstrap](SECURITY.
 
 1. Audit the model, full layout, `/error` override, and i18n forms/selectors for session access and nullable `csrfToken`. Keep unadapted routes `required`.
 2. Call `$configuration->requireSession()` before using state or returning a protected form, or call `getCsrfToken(API_BASE, csrfToken)` on browser interaction before submission.
-3. Never fetch tokens on page load. Update `ErrorLogger.csrfToken` after interaction if server logging is needed; token-free diagnostics stay local.
+3. Never fetch tokens on page load. If an interaction supplies a token, set
+   `errorLogger.csrfToken` on your logger instance to enable server reporting
+   for future messages. Earlier messages appear only in the browser's developer console.
 
 Session/preference/auth cookies trigger state; they do not prove authentication.
 

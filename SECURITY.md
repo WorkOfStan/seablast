@@ -187,9 +187,8 @@ Before opting in a route:
 - Adapt forms and language selectors to obtain tokens on interaction, never on page
   load (which cancels the saving). Verify the installed i18n release/override obtains
   a token before language POSTs and marks the `/api/language` lookup route `auto`.
-- Update `ErrorLogger.csrfToken` after interaction if server logging is needed;
-  messages without a token stay local.
-- Bump the application's asset version when deploying updated scripts.
+- To enable server reporting for future messages, set the logger instance's
+  `csrfToken` property once the interaction supplies a token.
 
 Default `/error` uses `auto`, including missing-route fallbacks. Audit error-page
 overrides for session access/forms and use `required` where needed.
@@ -320,9 +319,12 @@ or token-bearing pages. PHP may retain stricter session-generated `Expires`/`Pra
 display messages as plain text. HTML markup is displayed literally, including
 when a banner shows an error returned by a server.
 
-`ErrorLogger` is exported by `assets/scripts/seablast.js`. Create it with
-`new ErrorLogger(csrfToken, apiBase)`; `log(message, severity)` posts browser
-diagnostics to `/api/error` through jQuery Ajax (default severity: `error`).
+`assets/scripts/seablast.js` exports `ErrorLogger`. Create an instance with
+`new ErrorLogger(csrfToken, apiBase)`. Each call to `log(message, severity)`
+writes the message and its severity (default `error`) to the browser's developer
+console. Without a CSRF token, the logger skips the POST to `/api/error` and
+does not queue the message for later. With a token, it can also send the report
+through jQuery Ajax.
 
 ### Report format
 

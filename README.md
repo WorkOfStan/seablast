@@ -126,9 +126,9 @@ See [CSP, nonces, cache policy, and custom renderers](SECURITY.md#browser-securi
 
 ### Browser error reporting
 
-The browser-side JavaScript class `ErrorLogger` sends CSRF-protected diagnostics
-to `/api/error`; token-free messages
-stay local. Ingestion is enabled by default with field, body, and rate limits.
+The browser-side JavaScript class `ErrorLogger` writes messages to the browser's
+developer console. With a CSRF token, it can also send them to `/api/error`.
+Ingestion is enabled by default with field, body, and rate limits.
 See [client usage, limits, storage, and HTTP errors](SECURITY.md#browser-error-reporting).
 
 ## Routing

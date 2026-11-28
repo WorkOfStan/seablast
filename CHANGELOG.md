@@ -42,6 +42,7 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - Clarify that the installation command adds the Seablast framework package to an existing Composer project.
 - Remove the resolved configuration-priority review comment; retain the existing precedence and replacement explanation.
 - Explain how PDO exceptions from application-managed database connections are reported without initializing Seablast's own adapter.
+- Clarify where `ErrorLogger` writes messages without a CSRF token and when server reporting begins.
 
 ### Security
 
