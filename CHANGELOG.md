@@ -45,7 +45,7 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 
 ### Fixed
 
-feat(SeablastController): Enforce strict decimal integer validation for route `id` parameters
+- feat(SeablastController): Enforce strict decimal integer validation for route `id` parameters
 
 ### Security
 
