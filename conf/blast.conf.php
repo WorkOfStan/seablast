@@ -18,7 +18,7 @@ return static function (array &$config): void {
     if (!is_array($directories)) {
         throw new RuntimeException("Configuration 'directories' must be an array.");
     }
-    $config['directories'][] = 'private-data';
+    $directories[] = 'private-data';
     $directories[] = 'uploads/private';
     $config['directories'] = $directories;
 
@@ -27,7 +27,7 @@ return static function (array &$config): void {
     if (!is_array($protectedPaths)) {
         throw new RuntimeException("Configuration 'protected_paths' must be an array.");
     }
-    $config['protected_paths'][] = 'private-data/smoke-test.txt';
+    $protectedPaths[] = 'private-data/smoke-test.txt';
     $protectedPaths[] = 'conf/app.conf.local.php';
     $config['protected_paths'] = $protectedPaths;
 
