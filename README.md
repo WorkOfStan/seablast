@@ -172,13 +172,13 @@ The easies way to build application models is to follow [SeablastModelInterface]
 and `knowledge(): stdClass`. Return an object, not an array. The wrapper overwrites
 `csrfToken` (active session's `sb_json` token, otherwise null).
 
-| Result property  | Behavior                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `rest`           | Render this object or array as JSON                                                    |
-| `httpCode`       | Set HTTP status; HTML errors (`>= 400`) select the `error` template                    |
-| `redirectionUrl` | Send Location and render `redirection.latte`; default 301, allowed 301/302/303/307/308 |
-| `title`          | Page title in `BlueprintWeb.latte`                                                     |
-| `noStore`        | Boolean true forces `Cache-Control: no-store` over global policy for a sensitive response                       |
+| Result property  | Behavior                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------- |
+| `rest`           | Render this object or array as JSON                                                       |
+| `httpCode`       | Set HTTP status; HTML errors (`>= 400`) select the `error` template                       |
+| `redirectionUrl` | Send Location and render `redirection.latte`; default 301, allowed 301/302/303/307/308    |
+| `title`          | Page title in `BlueprintWeb.latte`                                                        |
+| `noStore`        | Boolean true forces `Cache-Control: no-store` over global policy for a sensitive response |
 
 Set either `rest` for JSON or `redirectionUrl` for a redirect. Leave both unset
 to render HTML. See [how the view selects a response](src/README.md#request-flow).
