@@ -37,6 +37,10 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - Clarify template lookup, admin table and column permissions, Phinx configuration, and how Seablast reports PDO errors from application-managed connections.
 - Collect security and deployment guidance in `SECURITY.md`, including proxy trust, conditional sessions, browser security headers, and how `ErrorLogger` handles messages without a CSRF token.
 
+### Fixed
+
+feat(SeablastController): Enforce strict decimal integer validation for route id parameters
+
 ### Security
 
 - fix(overlay.js): Fix stored XSS in admin color fields with strict six-digit hex validation, escaped rendering, and safe filter option construction.
