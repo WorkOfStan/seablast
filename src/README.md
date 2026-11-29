@@ -41,7 +41,13 @@ Preserve these ordering constraints:
    [request state before output](../SECURITY.md#potentially-stateless-pages).
    The wrapper then overwrites `csrfToken` with the active session's token or null.
 5. The view reapplies the same header policy and exposes SQL/HTTP diagnostic panels
-   around response selection. Use one response mode per result.
+   around response selection.
+
+The view renders JSON when `rest` is set and renders the regular HTML page when
+both `rest` and `redirectionUrl` are unset. After handling diagnostics, it checks
+`redirectionUrl` separately to send the `Location` header and render the redirect
+template. Setting both properties can therefore produce a response that mixes
+JSON and redirect output. <!-- TODO is there a scenario where this mixing would be useful? Or prevent it be explicit precedence? -->
 
 Build applications with the [starter kit](../AGENT-STARTER-KIT.md); preserve core
 [maintenance invariants and validation](../AGENTS.md) when changing this flow.

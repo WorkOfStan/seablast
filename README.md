@@ -164,7 +164,10 @@ For a complete mapping example and session adoption steps, see
 
 ## Model
 
-Application models follow [SeablastModelInterface](src/SeablastModelInterface.php):
+SeablastModel uses model field in APP_MAPPING to invoke the model in the App.
+**Model transforms input into knowledge**, therefore the invoked class MUST have a public method `knowledge()` and expect SeablastConfiguration as a constructor argument.
+
+The easies way to build application models is to follow [SeablastModelInterface](src/SeablastModelInterface.php):
 `__construct(SeablastConfiguration $configuration, Superglobals $superglobals)`
 and `knowledge(): stdClass`. Return an object, not an array. The wrapper overwrites
 `csrfToken` (active session's `sb_json` token, otherwise null).
@@ -175,9 +178,12 @@ and `knowledge(): stdClass`. Return an object, not an array. The wrapper overwri
 | `httpCode`       | Set HTTP status; HTML errors (`>= 400`) select the `error` template                    |
 | `redirectionUrl` | Send Location and render `redirection.latte`; default 301, allowed 301/302/303/307/308 |
 | `title`          | Page title in `BlueprintWeb.latte`                                                     |
-| `noStore`        | Boolean true forces `Cache-Control: no-store` over global policy                       |
+| `noStore`        | Boolean true forces `Cache-Control: no-store` over global policy for a sensitive response                       |
 
-Use one response mode per result. JSON always uses
+Set either `rest` for JSON or `redirectionUrl` for a redirect. Leave both unset
+to render HTML. See [how the view selects a response](src/README.md#request-flow).
+
+JSON always uses
 `Content-Type: application/json; charset=utf-8`, including Tracy development mode.
 The [application guide](AGENT-STARTER-KIT.md#models-and-responses) covers implementation.
 
@@ -190,7 +196,7 @@ Template lookup is relative to the working directory, in this order:
 
 With `LATTE_TEMPLATE = 'views'` and the normal vendor working directory, these are
 the application's `views/`, then the library's `views/`. Changing `LATTE_TEMPLATE`
-changes both paths; there is no additional fallback to bundled `views/`.
+changes both paths; there is no additional fallback to bundled `views/`. <!-- TODO use literal for bundled views so that LATTE_TEMPLATE set-up just the app folder structure -->
 Missing files raise `MissingTemplateException`. Test lookup and inheritance when
 changing the bootstrap location. The view supplies `configuration` and the request's
 `cspNonce`, overwriting model-provided values.

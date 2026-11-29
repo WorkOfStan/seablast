@@ -43,6 +43,8 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - Remove the resolved configuration-priority review comment; retain the existing precedence and replacement explanation.
 - Explain how PDO exceptions from application-managed database connections are reported without initializing Seablast's own adapter.
 - Clarify where `ErrorLogger` writes messages without a CSRF token and when server reporting begins.
+- Simplify the browser security header example and show how to list multiple API origins in one `connect-src` override.
+- Clarify how model results select HTML, JSON, or a redirect and link to the view's response flow.
 
 ### Security
 

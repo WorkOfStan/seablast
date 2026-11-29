@@ -239,18 +239,17 @@ bundled jQuery/WebHotkeys CDN paths, Google Fonts CSS `/css2`, and `fonts.gstati
 (font paths vary by font/browser). They prohibit objects and restrict base URLs to
 same-origin, without `unsafe-inline` or `unsafe-eval`.
 
-Configure the policy inside your application's configuration closure:
+Seablast applies these defaults automatically. Configure only the settings your
+application needs to change. If browser code calls multiple external APIs, list
+each API origin as a separate string in the same `connect-src` array. Include
+`'self'` for requests to the application's own origin.
 
 ```php
-$SBConfig
-    ->setString(SeablastConstant::SB_CSP_MODE, 'report-only')
-    ->setArrayString(SeablastConstant::SB_FRAME_ANCESTORS, ["'self'"])
-    ->setString(SeablastConstant::SB_REFERRER_POLICY, 'strict-origin-when-cross-origin')
-    ->setString(SeablastConstant::SB_CACHE_CONTROL, 'no-store')
-    ->setArrayArrayString(SeablastConstant::SB_CSP_DIRECTIVES, 'connect-src', [
-        "'self'", 'https://api.example.com',
-    ])
-    ->setString(SeablastConstant::SB_CSP_REPORT_URI, '');
+$SBConfig->setArrayArrayString(SeablastConstant::SB_CSP_DIRECTIVES, 'connect-src', [
+    "'self'",
+    'https://api.example.com',
+    'https://api2.example.com',
+]);
 ```
 
 `SB_CSP_DIRECTIVES` overrides individual default directives with lists of separate
@@ -276,7 +275,7 @@ and cache protection. Configure framing separately:
 with a path for `report-uri`. No collector is bundled; protect/rate-limit yours and
 account for sensitive report URLs. Without a destination, inspect browser-console
 violations. Review templates, auth/i18n, third-party assets, and Tracy before `enforce`.
-Report-only does not close SEC-009; CSP never replaces escaping or Host validation.
+CSP never replaces escaping or Host validation.
 
 ### Nonces and custom renderers
 
