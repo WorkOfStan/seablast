@@ -41,7 +41,7 @@ seablast/
 |   `-- Admin/                    bundled administration
 |-- conf/                         defaults, analysis/tests, Phinx example
 |-- views/                        bundled Latte templates
-|-- assets/                       browser assets, including vendored ULS
+|-- assets/                       shared browser assets, including vendored ULS
 |-- tests/                        PHPUnit, real HTTP fixtures, JS regressions
 |-- .github/, blast.sh            CI and development/deployment helpers
 `-- cache/, log/                  runtime output; installed apps use their own
@@ -120,7 +120,7 @@ its own hash; a hash for `code.jquery.com` is not interchangeable.
 Exclude [assets/uls](assets/uls/README.md) from automatic formatting/linting. Preserve
 the local icon adaptation: `language.svg` uses `fill="currentColor"`; `.uls-trigger`
 uses 24px left padding, its `.icon` aligns vertically, and `.icon svg` uses
-`height: 1em; /* Match text size. */` instead of a background-image icon.
+`height: 1em; /* Match text size. */` instead of a background-image icon. <!-- if the necessary changes are not clear, see https://github.com/WorkOfStan/seablast/blob/6c750245bd31622c19a9614d57392a81b1fa7bf4/README.md and update this paragraph accordingly -->
 Verify provenance before replacing assets; the documented [upstream comparison
 baseline](https://github.com/wikimedia/jquery.uls/compare/077c71408284f446b626b656ce206e6ed3af705c...master)
 is `077c71408284f446b626b656ce206e6ed3af705c`.

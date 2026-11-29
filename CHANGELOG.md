@@ -45,6 +45,8 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - Clarify where `ErrorLogger` writes messages without a CSRF token and when server reporting begins.
 - Simplify the browser security header example and show how to list multiple API origins in one `connect-src` override.
 - Clarify how model results select HTML, JSON, or a redirect and link to the view's response flow.
+- Explain how route role lists, menu visibility, and group membership work in applications.
+- Clarify how the controller can switch route mappings before model construction.
 
 ### Security
 

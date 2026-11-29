@@ -6,7 +6,7 @@ Seablast coordinates them through these components:
 | Component                                    | Responsibility and contract                                                                                                                                      |
 | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [SeablastSetup](SeablastSetup.php)           | Build one `SeablastConfiguration` from [ordered configuration layers](../README.md#configuration).                                                               |
-| [SeablastController](SeablastController.php) | Prepare environment/cookies; select an `APP_MAPPING` entry, session policy, and access outcome.                                                                  |
+| [SeablastController](SeablastController.php) | Prepare the environment and cookies. Select the route mapping, resolve session and access requirements, and switch to the configured authentication or error route when needed. |
 | [SeablastModel](SeablastModel.php)           | Construct the mapped app model with configuration and request/session `Superglobals`; call `knowledge(): stdClass`. Without a model, start with an empty object. |
 | [SeablastView](SeablastView.php)             | Consume `getParameters()`, add `configuration`/`cspNonce`, and apply the [response contract](../README.md#model), including `httpCode`.                          |
 
@@ -21,8 +21,8 @@ flowchart TD
     Bootstrap --> Controller["SeablastController"]
     Controller --> Model["SeablastModel: application knowledge or empty object"]
     Model -->|"stdClass + csrfToken via getParameters()"| View["SeablastView"]
-    View -->|"template"| HTML["Latte HTML"]
     View -->|"rest"| JSON["JSON"]
+    View -->|"template"| HTML["Latte HTML"]
     View -->|"redirectionUrl"| Redirect["Location + redirection template"]
 ```
 

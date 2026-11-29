@@ -213,11 +213,11 @@ bundled version. Check the override itself when unexpected default content appea
 
 ### Administration
 
-`/poseidon` lists permitted tables and supports filtering, ordering, and inline
-updates through `/api/poseidon`. Default access is for roles 1 (admin) and 2 (editor).
-`AdminHelper` hardcodes these roles: admin table permissions include editor tables,
-but an admin-specific column list replaces the editor list for the same table and
-access type. Include the full intended columns in such overrides.
+Seablast provides an administration page at `/poseidon` by default. Use it to browse, filter, and sort database tables, and to edit permitted fields directly in the table.
+
+By default, the page is available to administrators (role ID `1`) and editors (role ID `2`), using the same role IDs as Seablast Auth. Your application controls which tables each role can access and which columns it can view or edit. The configuration is declarative and role-driven.
+
+Administrators inherit the editor’s table permissions and column lists. To give administrators access to additional tables, grant those separately. To change which columns administrators can view or edit on a table, supply the complete list for that permission. An administrator’s list replaces the editor’s list for the same table and permission. <!-- TODO investigate whether it is a bug or a feature -->
 
 #### Admin Table Configuration
 
@@ -285,7 +285,7 @@ $SBConfig->setArrayArrayString(
 
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
 via `setArrayString()`. They expose permission flags; the bundled UI/API does not
-implement insert/delete workflows (TODO update admin pages). Custom implementations must enforce permissions,
+implement insert/delete workflows <!-- TODO update admin pages -->. Custom implementations must enforce permissions,
 require appropriate edit rights for inserts, and review cascading deletes.
 
 The selected table is `?t=table`; filters repeat `condition[]=columnIndex|value`,
@@ -296,7 +296,7 @@ trimmed and checked against supported SQL column types. Color validation occurs
 before trimming, so whitespace around a color is rejected.
 Updates target a literal `id` column using a nonzero integer-cast ID; arbitrary or
 composite primary keys are unsupported. Override opinionated menu links such as
-`/user-pages` and `/user/?logout` if absent in your app; some UI text is Czech (TODO localization).
+`/user-pages` and `/user/?logout` if absent in your app; some UI text is Czech<!-- TODO localization -->.
 
 #### Automatically detected boolean fields
 
@@ -330,22 +330,31 @@ This feature applies to all fields with the same name across all tables (field n
 
 ## Authentication and authorisation
 
-Set `SB_IDENTITY_MANAGER` to an implementation of the installed
+- **Route access.** The `roleIds` setting supports only an allow-list. This route
+  mapping entry allows signed-in users with role ID `1` or `2`:
+
+  ```php
+  'roleIds' => '1,2', // comma delimited roleIds permitted to access the route,
+  ```
+
+- **Menu visibility.** Your application chooses which links to show. For example,
+  it can hide “Sign in” once a user signs in. Users can still visit a URL directly,
+  so protect restricted pages in the route mapping.
+- **Groups.** A signed-in user has one role and can belong to several groups.
+  Your application can use group membership to offer a promotion or grant access
+  to subscriber content.
+
+To enable role-based access control, set `SB_IDENTITY_MANAGER` to the name of an
+application-supplied class that implements the installed
 [`IdentityManagerInterface`](https://github.com/WorkOfStan/seablast-interfaces/blob/main/src/IdentityManagerInterface.php).
-Core constructs it with
-`$configuration->mysqli()` and optionally calls `setTablePrefix()` and
-`setCookiePath()`. Authenticated identities populate `FLAG_USER_IS_AUTHENTICATED`,
-`USER_ID`, `USER_ROLE_ID`, and `USER_GROUPS` and propagate user IDs to DB logging.
-Groups are available to application logic; route authorization uses role allow-lists.
+Seablast constructs the manager with `$configuration->mysqli()` and calls
+`setTablePrefix()` and `setCookiePath()` if the manager provides them.
+For a signed-in user, Seablast activates `FLAG_USER_IS_AUTHENTICATED`, sets
+`USER_ID`, `USER_ROLE_ID`, and `USER_GROUPS`, and passes the user ID to database logging.
 
-For example, add this to a route mapping:
-
-```php
-'roleIds' => '1,2', // comma delimited roleIds permitted to access the route,
-```
-
-Unauthenticated protected requests use the route named by `APP_MAPPING_401`, if
-configured, otherwise a 401 error. Authenticated users with an unlisted role get 403. Menu visibility is separate and does not enforce route authorization.
+If a visitor opens a protected route before signing in, Seablast uses the route
+named by `APP_MAPPING_401` when configured. Otherwise it returns **401 Unauthorized**.
+A signed-in user whose role is outside the route's allow-list gets **403 Forbidden**.
 
 ## Security
 
@@ -364,7 +373,7 @@ See [JSON and form requirements](SECURITY.md#forms-json-apis-and-csrf),
 - [Latte](http://latte.nette.org/) `>=2.10.8 <3.1`: For templating.
 - [MySQL](https://dev.mysql.com/)/[MariaDB](http://mariadb.com): For database backend.
 - [Tracy](https://github.com/nette/tracy) `^2.9.8 || ^2.10.9 || ^2.11.0`: For debugging.
-- [Nette\SmartObject](https://doc.nette.org/en/3.0/smartobject): A trait that helps enforce strict PHP behavior.
+- [Nette\SmartObject](https://doc.nette.org/en/3.0/smartobject): A trait that helps enforce strict PHP behavior. <!-- TODO obsoleted in PHP/8.4, so remove eventually -->
 - [jQuery](https://jquery.com/) 3.7.1: As a JavaScript framework.
 - [Universal Language Selector jQuery library](https://github.com/wikimedia/jquery.uls): For
   language switching (used by [Seablast I18n](https://github.com/WorkOfStan/seablast-i18n)).
