@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.20] - TBD
+## [0.2.20] - 2026-11-29
 
 fix: fix XSS, introduce Content Security Policy, conditional sessions
 
@@ -32,6 +32,14 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - style: accept README and TODO
 - docs: Explain the template CSP nonce fallback and custom-renderer requirements in the agent starter kit.
 - Use automatic sessions for the default `/error` route so anonymous GET/HEAD error responses can avoid session allocation.
+- Reorganize the README and companion guides around installing Seablast in a Composer project, building an application, understanding the framework, and maintaining it. Preserve existing section links.
+- Explain how the controller selects a route and can switch models before construction, how roles control route access, and how model results produce HTML, JSON, or a redirect.
+- Clarify template lookup, admin table and column permissions, Phinx configuration, and how Seablast reports PDO errors from application-managed connections.
+- Collect security and deployment guidance in `SECURITY.md`, including proxy trust, conditional sessions, browser security headers, and how `ErrorLogger` handles messages without a CSRF token.
+
+### Fixed
+
+feat(SeablastController): Enforce strict decimal integer validation for route `id` parameters
 
 ### Security
 
@@ -625,7 +633,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...HEAD?w=1
+[0.2.20]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...v0.2.20?w=1
 [0.2.19]: https://github.com/WorkOfStan/seablast/compare/v0.2.18...v0.2.19?w=1
 [0.2.18]: https://github.com/WorkOfStan/seablast/compare/v0.2.17.5...v0.2.18?w=1
 [0.2.17.5]: https://github.com/WorkOfStan/seablast/compare/v0.2.17.4...v0.2.17.5?w=1
