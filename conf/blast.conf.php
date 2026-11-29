@@ -9,7 +9,7 @@
 declare(strict_types=1);
 
 return static function (array &$config): void {
-    // TODO comment out all settings after PHPStan check        
+    // TODO comment out all settings after PHPStan check
     // Override the URL that Blast uses for the web inaccessibility checks. Should be in conf/blast.conf.local.php
     $config['base_url'] = 'http://localhost/my-application';
 
