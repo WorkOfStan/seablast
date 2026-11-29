@@ -36,6 +36,12 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - Explain how the controller selects a route and can switch models before construction, how roles control route access, and how model results produce HTML, JSON, or a redirect.
 - Clarify template lookup, admin table and column permissions, Phinx configuration, and how Seablast reports PDO errors from application-managed connections.
 - Collect security and deployment guidance in `SECURITY.md`, including proxy trust, conditional sessions, browser security headers, and how `ErrorLogger` handles messages without a CSRF token.
+- Run Blast with `php blast.php` on Linux, macOS, and Windows (PowerShell or CMD) using the existing PHP CLI. Keep the same commands for setup, Composer, migrations, testing, and self-update as previously used for `blast.sh`.
+- Configure application-specific Blast settings in `conf/blast.conf.php`. Use `directories` for paths previously set in `DEFAULT_PATHS`.
+
+### Deprecated
+
+- Deprecate `blast.sh`. The temporary Bash wrapper copies `blast.php` from the installed Seablast package when it differs, copies the packaged configuration if the application has none, and forwards all arguments and the exit code.
 
 ### Fixed
 

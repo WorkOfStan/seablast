@@ -404,6 +404,24 @@ Commands and focused regression entry points are in the
 
 ## Development notes
 
-Run `./blast.sh -?` in Bash for management-script options; applications can invoke
-`./vendor/seablast/seablast/blast.sh`. On Windows use Git Bash explicitly, as shown
-in the [maintainer commands](AGENTS.md#testing-and-local-development).
+Blast uses the PHP CLI already required by Seablast. From the project root, run
+`php blast.php --help` to list commands or `php blast.php` to run the setup workflow.
+The same commands work on Linux, macOS, and Windows (PowerShell or CMD) without Bash.
+
+<!-- TODO simplify this description in 0.3.x when only blast.php will remain -->
+
+To migrate an application, copy `vendor/seablast/seablast/blast.php` next to the
+application's `composer.json`. Replace `./blast.sh` with `php blast.php` in existing
+commands and keep their arguments. After updating Seablast with Composer, run
+`php blast.php self-update` to refresh the application copy.
+
+Move custom `DEFAULT_PATHS` entries to the `directories` setting in
+[`conf/blast.conf.php`](conf/blast.conf.php). Blast creates those directories when
+missing and checks their URLs for public access. Review the packaged configuration's
+base URL, paths, and Composer command before using it. Machine-specific overrides
+go in `conf/blast.conf.local.php`, which Blast loads last.
+
+During the transition, an application with the deprecated `blast.sh` wrapper can run
+`./blast.sh --help` once in Bash to copy the packaged launcher and any missing
+configuration into place. The wrapper preserves existing configuration and passes
+all arguments through to PHP.

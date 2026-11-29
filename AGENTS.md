@@ -43,7 +43,7 @@ seablast/
 |-- views/                        bundled Latte templates
 |-- assets/                       shared browser assets, including vendored ULS
 |-- tests/                        PHPUnit, real HTTP fixtures, JS regressions
-|-- .github/, blast.sh            CI and development/deployment helpers
+|-- .github/, blast.php           CI and development/deployment helpers
 `-- cache/, log/                  runtime output; installed apps use their own
 ```
 
@@ -266,11 +266,13 @@ php vendor/bin/phpunit --bootstrap vendor/autoload.php --do-not-cache-result
 
 DB tests require `conf/phinx.local.php` and the `testing` environment; see
 [conf/phinx.dist.php](conf/phinx.dist.php) and [CI](.github/workflows/polish-the-code.yml).
-On Windows use Git Bash for shell helpers; run PHPStan setup/analysis, then cleanup:
+Use the PHP CLI for Blast on every platform. Keep application-specific settings in
+the [Blast configuration](README.md#development-notes) so self-update can replace
+the launcher. Run PHPStan setup and analysis, then clean up its packages:
 
 ```powershell
-& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan"
-& "C:\Program Files\Git\bin\bash.exe" -lc "./blast.sh phpstan-remove"
+php blast.php phpstan
+php blast.php phpstan-remove
 ```
 
 - Run affected `node tests/*.test.cjs` scripts individually; rendered-template
