@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.20] - TBD
+## [0.2.20] - 2026-11-29
 
 fix: fix XSS, introduce Content Security Policy, conditional sessions
 
@@ -32,21 +32,10 @@ fix: fix XSS, introduce Content Security Policy, conditional sessions
 - style: accept README and TODO
 - docs: Explain the template CSP nonce fallback and custom-renderer requirements in the agent starter kit.
 - Use automatic sessions for the default `/error` route so anonymous GET/HEAD error responses can avoid session allocation.
-- docs: Consolidate public, application-agent, maintainer, and architecture documentation; correct administration limits and inheritance, database defaults, and unsupported runtime claims.
-- docs: Extract shared security configuration and deployment guidance into SECURITY.md, retain README anchor summaries, and link agent guides directly to the canonical sections.
-- docs: Restore documentation anchors and integration details; clarify template lookup, Phinx configuration, admin row requirements, conditional sessions, JSON test overrides, and private-response headers against the implementation.
-- Consolidate agent documentation around canonical contracts, label application and repository trees, and clarify the MVC flow, route validation, and maintainer verification entry points.
-- Condense the security reference with policy and response tables, focused subsection links, and a proxy-trust flowchart verified alongside the MVC diagram with Mermaid CLI.
-- Rewrite the README introduction to explain configuration-driven MVC development with the built-in controller, application models, and optional template customization.
-- Label the README guide links as documentation and introduce their purpose separately from the framework overview.
-- Clarify that the installation command adds the Seablast framework package to an existing Composer project.
-- Remove the resolved configuration-priority review comment; retain the existing precedence and replacement explanation.
-- Explain how PDO exceptions from application-managed database connections are reported without initializing Seablast's own adapter.
-- Clarify where `ErrorLogger` writes messages without a CSRF token and when server reporting begins.
-- Simplify the browser security header example and show how to list multiple API origins in one `connect-src` override.
-- Clarify how model results select HTML, JSON, or a redirect and link to the view's response flow.
-- Explain how route role lists, menu visibility, and group membership work in applications.
-- Clarify how the controller can switch route mappings before model construction.
+- Reorganize the README and companion guides around installing Seablast in a Composer project, building an application, understanding the framework, and maintaining it. Preserve existing section links.
+- Explain how the controller selects a route and can switch models before construction, how roles control route access, and how model results produce HTML, JSON, or a redirect.
+- Clarify template lookup, admin table and column permissions, Phinx configuration, and how Seablast reports PDO errors from application-managed connections.
+- Collect security and deployment guidance in `SECURITY.md`, including proxy trust, conditional sessions, browser security headers, and how `ErrorLogger` handles messages without a CSRF token.
 
 ### Security
 
@@ -640,7 +629,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...HEAD?w=1
+[0.2.20]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...v0.2.20?w=1
 [0.2.19]: https://github.com/WorkOfStan/seablast/compare/v0.2.18...v0.2.19?w=1
 [0.2.18]: https://github.com/WorkOfStan/seablast/compare/v0.2.17.5...v0.2.18?w=1
 [0.2.17.5]: https://github.com/WorkOfStan/seablast/compare/v0.2.17.4...v0.2.17.5?w=1
