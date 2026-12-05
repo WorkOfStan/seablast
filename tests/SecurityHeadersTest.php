@@ -12,6 +12,26 @@ use Seablast\Seablast\SeablastSecurityHeaders;
 
 class SecurityHeadersTest extends TestCase
 {
+    public function testDebugImageSourcesExtendMergedPolicy(): void
+    {
+        $cases = [
+            [[], "img-src 'self' data:"],
+            [['default-src' => ["'self'", 'https://example.com']], "img-src 'self' https://example.com data:"],
+            [['default-src' => ["'none'"]], 'img-src data:'],
+            [['img-src' => ["'self'", 'data:']], "img-src 'self' data:"],
+            [['img-src' => ["'self'", 'DATA:']], "img-src 'self' DATA:"],
+            [['img-src' => ["'none'"]], "img-src 'none'"],
+        ];
+        foreach ($cases as [$overrides, $expected]) {
+            $configuration = new SeablastConfiguration();
+            foreach ($overrides as $name => $sources) {
+                $configuration->setArrayArrayString(SeablastConstant::SB_CSP_DIRECTIVES, $name, $sources);
+            }
+            $headers = (new SeablastSecurityHeaders($configuration, true))->getHeaders();
+            $this->assertContains($expected, explode('; ', $headers['Content-Security-Policy-Report-Only']));
+        }
+    }
+
     public function testDefaultsAndRequestNonceLifetime(): void
     {
         $configuration = new SeablastConfiguration();

@@ -95,4 +95,9 @@ return static function (SeablastConfiguration $configuration): void {
     if (isset($_GET['frameOrigin']) && is_string($_GET['frameOrigin'])) {
         $configuration->setArrayString(SeablastConstant::SB_FRAME_ANCESTORS, [$_GET['frameOrigin']]);
     }
+    if (isset($_GET['radarCsp'])) {
+        $configuration->setArrayArrayString(SeablastConstant::SB_CSP_DIRECTIVES, 'img-src', [
+            "'self'", 'https://opendata.chmi.cz',
+        ]);
+    }
 };

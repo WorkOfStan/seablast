@@ -51,8 +51,12 @@ class SeablastController
         // Wrapped _GET, _POST, _SERVER and _SESSION for sanitizing and testing
         $this->superglobals = $superglobals;
         $this->configuration = $configuration;
-        $configuration->securityHeaders()->apply(); // custom bootstraps share the request policy
-        $this->requestContext = $requestContext ?? new SeablastRequestContext($configuration, $superglobals->server);
+        try {
+            $requestContext = $requestContext ?? new SeablastRequestContext($configuration, $superglobals->server);
+        } finally {
+            $configuration->securityHeaders($requestContext)->apply(); // custom bootstraps share the request policy
+        }
+        $this->requestContext = $requestContext;
         $cookie = new SeablastSessionCookie(
             $configuration,
             $this->requestContext,
