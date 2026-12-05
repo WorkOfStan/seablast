@@ -402,11 +402,14 @@ class SeablastConfiguration
         }
     }
 
-    /** Finalize configuration before first use; reuse this configuration only within one request. */
-    public function securityHeaders(): SeablastSecurityHeaders
+    /** Finalize configuration and pass the verified context on first use for a valid request. */
+    public function securityHeaders(?SeablastRequestContext $requestContext = null): SeablastSecurityHeaders
     {
         if ($this->securityHeaders === null) {
-            $this->securityHeaders = new SeablastSecurityHeaders($this);
+            $this->securityHeaders = new SeablastSecurityHeaders(
+                $this,
+                $requestContext !== null && $requestContext->isDebugAllowed()
+            );
         }
         return $this->securityHeaders;
     }

@@ -259,6 +259,11 @@ Do not configure fixed nonces. `frame-ancestors` and reporting are managed by th
 separate settings. Invalid modes, control characters, and directive separators
 inside tokens are rejected before headers are applied.
 
+For requests allowed to use Tracy development mode, Seablast adds `data:` to
+`img-src` after merging CSP settings so Tracy can load its embedded image. If
+`img-src` is absent, its sources come from the effective `default-src`. An explicit
+`img-src 'none'` still blocks images.
+
 ### CSP modes and framing
 
 `SB_CSP_MODE` accepts `report-only` (report violations), `enforce` (block violations),
@@ -291,8 +296,10 @@ For custom bootstraps/renderers:
 1. Finish configuration before `SeablastConfiguration::securityHeaders()` first creates
    its immutable `SeablastSecurityHeaders`. Never reuse the configuration across requests,
    including in long-running workers.
-2. Call `securityHeaders()->apply()` before request parsing/output and again after
-   session startup changes cache headers. Core controller/view do this automatically.
+2. Resolve the request context and call `securityHeaders($requestContext)->apply()`
+   before output, then reapply the same policy after session startup. Apply the base
+   policy with `securityHeaders()->apply()` before sending an invalid-context response.
+   Core handles these steps automatically.
 3. Render the same policy's nonce from `getNonce()`; `getHeaders()` exposes its
    validated header map. Nonce retrieval alone does not apply headers.
 

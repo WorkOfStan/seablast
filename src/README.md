@@ -28,9 +28,10 @@ flowchart TD
 
 Preserve these ordering constraints:
 
-1. Apply headers before validating one immutable request-context snapshot. Invalid context
-   exits with generic HTTP 400 before session creation. Only a verified context can enable Tracy development
-   mode; share that snapshot for host, HTTPS, client IP, and cookie decisions.
+1. Validate one immutable request-context snapshot. On rejection, apply the base headers
+   and exit with generic HTTP 400 before session creation. For valid requests, use the
+   snapshot to select the header policy and Tracy mode and to make host, HTTPS, client IP,
+   and cookie decisions.
 2. Prepare environment/cookie policy before session startup. Maintenance runs before
    routing, retains session startup, renders static HTML, and exits unless debug access allows bypass.
 3. Select the route (or `/error` fallback), decide whether state is needed, then

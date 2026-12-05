@@ -14,7 +14,7 @@ class SeablastSecurityHeaders
     /** @var string */
     private $nonce;
 
-    public function __construct(SeablastConfiguration $configuration)
+    public function __construct(SeablastConfiguration $configuration, bool $debugAllowed = false)
     {
         $this->nonce = base64_encode(random_bytes(24));
         $mode = $this->setting($configuration, SeablastConstant::SB_CSP_MODE, 'report-only');
@@ -44,6 +44,9 @@ class SeablastSecurityHeaders
                 $directives,
                 $configuration->getArrayArrayString(SeablastConstant::SB_CSP_DIRECTIVES)
             );
+        }
+        if ($debugAllowed && $mode !== 'off') {
+            $directives = $this->withDebugImageSources($directives);
         }
         $policy = $this->contentPolicy($directives);
         $reportUri = $this->setting($configuration, SeablastConstant::SB_CSP_REPORT_URI, '', true);
@@ -167,5 +170,26 @@ class SeablastSecurityHeaders
                 );
             }
         }
+    }
+
+    /**
+     * @param array<string[]> $directives
+     * @return array<string[]>
+     */
+    private function withDebugImageSources(array $directives): array
+    {
+        $sources = $directives['img-src'] ?? $directives['default-src'];
+        $normalized = array_map('strtolower', $sources);
+        if (isset($directives['img-src']) && $normalized === ["'none'"]) {
+            return $directives;
+        }
+        if ($normalized === ["'none'"]) {
+            $sources = [];
+        }
+        if (!in_array('data:', $normalized, true)) {
+            $sources[] = 'data:';
+        }
+        $directives['img-src'] = $sources;
+        return $directives;
     }
 }

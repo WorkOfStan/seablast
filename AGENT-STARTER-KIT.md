@@ -215,7 +215,8 @@ The fallback handles missing/null `$cspNonce` by reusing the configuration's non
 it does not send headers. Direct `getNonce()` calls work too but couple templates to
 the policy API. Custom renderers must supply that configuration and apply its policy
 before output and after session startup. Finish configuration before first policy
-access, never reuse it across requests, and never configure fixed nonces.
+access, follow the [custom bootstrap steps](SECURITY.md#nonces-and-custom-renderers),
+never reuse it across requests, and never configure fixed nonces.
 
 Replace inline event/style attributes with listeners, style sheets, or validated DOM
 style properties. Preserve SRI and `crossorigin="anonymous"` on CDN scripts. Bump

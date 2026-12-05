@@ -770,9 +770,51 @@ class RequestContextHttpTest extends TestCase
             $body = json_decode($normal['body'], true);
             $this->assertIsArray($body);
             $this->assertSame($case[1], $body['debug']);
+            $this->assertSame($case[1], strpos(implode("\n", $normal['headers']), "img-src 'self' data:") !== false);
             $maintenance = $this->request(['maintenance' => '1', 'allowDebug' => '1'], $headers);
             $this->assertSame(200, $maintenance['status'], $maintenance['body']);
             $this->assertSame(!$case[1], $maintenance['body'] === 'maintenance fixture');
         }
+    }
+
+    public function testTracyImagePolicyAfterSessionStartup(): void
+    {
+        $sources = "img-src 'self' https://opendata.chmi.cz";
+        foreach (['report-only', 'enforce', 'off'] as $mode) {
+            foreach (['198.51.100.7', '198.51.100.8'] as $client) {
+                $response = $this->request(['allowDebug' => '1', 'cspMode' => $mode, 'radarCsp' => '1'], [
+                    'X-Forwarded-Proto: https', 'X-Forwarded-For: ' . $client,
+                ]);
+                $this->assertSame(200, $response['status'], $response['body']);
+                $this->assertNotEmpty($this->sessionCookies($response['headers']));
+                $headerName = $mode === 'report-only'
+                    ? 'Content-Security-Policy-Report-Only: ' : 'Content-Security-Policy: ';
+                $contentHeaders = array_values(array_filter(
+                    $response['headers'],
+                    static function (string $header) use ($headerName): bool {
+                        return strpos($header, $headerName) === 0;
+                    }
+                ));
+                $this->assertCount(1, $contentHeaders);
+                if ($mode === 'off') {
+                    $this->assertSame("Content-Security-Policy: frame-ancestors 'self'", $contentHeaders[0]);
+                    $this->assertStringNotContainsString(
+                        'Content-Security-Policy-Report-Only:',
+                        implode("\n", $response['headers'])
+                    );
+                    continue;
+                }
+                $directives = explode('; ', substr($contentHeaders[0], strlen($headerName)));
+                $this->assertContains($sources . ($client === '198.51.100.7' ? ' data:' : ''), $directives);
+            }
+        }
+        $invalid = $this->request(['allowDebug' => '1', 'radarCsp' => '1'], [
+            'X-Forwarded-Proto: invalid', 'X-Forwarded-For: 198.51.100.7',
+        ]);
+        $this->assertSame(400, $invalid['status']);
+        $headers = implode("\n", $invalid['headers']);
+        $this->assertStringContainsString($sources, $headers);
+        $this->assertStringNotContainsString(' data:', $headers);
+        $this->assertSame([], $this->sessionCookies($invalid['headers']));
     }
 }

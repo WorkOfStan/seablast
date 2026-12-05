@@ -22,15 +22,20 @@ Debugger::setSessionStorage(new Tracy\NativeSession());
 // Configuration failures must never expose a development error page.
 Debugger::enable(Debugger::PRODUCTION);
 $setup = new SeablastSetup(); // combine configuration files into a valid configuration
-$setup->getConfiguration()->securityHeaders()->apply(); // also protect early request-context rejection
 // $setup contains the info for Debugger setup
 Debugger::$logDirectory = $setup->getConfiguration()->getString(SeablastConstant::SB_LOG_DIRECTORY);
 
 // Wrap _GET, _POST, _SESSION and _SERVER for sanitizing and testing
 $superglobals = new Superglobals($_GET, $_POST, $_SERVER); // $_SESSION hasn't started, yet
+$requestContext = null;
 try {
     $requestContext = new SeablastRequestContext($setup->getConfiguration(), $superglobals->server);
 } catch (InvalidRequestContextException $e) {
+    // A rejected request has no verified context.
+} finally {
+    $setup->getConfiguration()->securityHeaders($requestContext)->apply();
+}
+if ($requestContext === null) {
     http_response_code(400);
     header('Content-Type: text/plain; charset=utf-8');
     echo 'Bad Request';

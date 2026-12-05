@@ -19,12 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.21] - TBD
+## [0.2.21] - 2026-12-05
+
+feat: Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups
 
 ### Added
 
 - ci(blast.php): Allow applications to disable Phinx setup and migrations in Blast with `use_phinx`.
 - Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups in server logs with `seablast/logger` 2.0.8 or later. Keep lookups enabled by default.
+
+### Security
+
+- Allow Tracy's embedded debug bar image in CSP for verified debug requests while honoring explicit `img-src 'none'`.
 
 ## [0.2.20] - 2026-11-29
 
@@ -646,7 +652,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...HEAD?w=1
+[0.2.21]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...v0.2.21?w=1
 [0.2.20]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...v0.2.20?w=1
 [0.2.19]: https://github.com/WorkOfStan/seablast/compare/v0.2.18...v0.2.19?w=1
 [0.2.18]: https://github.com/WorkOfStan/seablast/compare/v0.2.17.5...v0.2.18?w=1
