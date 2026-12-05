@@ -153,6 +153,9 @@ class SeablastController
                     case SeablastConstant::SB_LOGGING_LEVEL:
                         $this->logger = new Logger([
                                 'logging_level' => $this->configuration->getInt($property),
+                                'log_reverse_dns' => $this->configuration->flag->status(
+                                    SeablastConstant::FLAG_LOG_REVERSE_DNS
+                                ),
                                 'error_log_message_type' => 3,
                                 'logging_file' => $this->configuration->getString(SeablastConstant::SB_LOG_DIRECTORY)
                                     . '/seablast',

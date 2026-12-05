@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - ci(blast.php): Allow applications to disable Phinx setup and migrations in Blast with `use_phinx`.
+- Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups in server logs with `seablast/logger` 2.0.8 or later. Keep lookups enabled by default.
 
 ## [0.2.20] - 2026-11-29
 
