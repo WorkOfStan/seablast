@@ -36,4 +36,7 @@ return static function (array &$config): void {
 
     // Optional: customize Composer invocation, e.g. to use a local composer.phar.
     //$config['composer_command'] = [PHP_BINARY, 'composer.phar'];
+
+    // For applications without Phinx migrations, skip Phinx setup and both migration runs.
+    //$config['use_phinx'] = false;
 };

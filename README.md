@@ -421,6 +421,10 @@ missing and checks their URLs for public access. Review the packaged configurati
 base URL, paths, and Composer command before using it. Machine-specific overrides
 go in `conf/blast.conf.local.php`, which Blast loads last.
 
+Blast requires Phinx by default. For an application without migrations, set
+`$config['use_phinx'] = false;` in the Blast configuration. This skips Phinx
+configuration setup and both migration runs. Composer and PHPUnit still run as usual.
+
 During the transition, an application with the deprecated `blast.sh` wrapper can run
 `./blast.sh --help` once in Bash to copy the packaged launcher and any missing
 configuration into place. The wrapper preserves existing configuration and passes

@@ -19,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.21] - TBD
+
+### Added
+
+- ci(blast.php): Allow applications to disable Phinx setup and migrations in Blast with `use_phinx`.
+
 ## [0.2.20] - 2026-11-29
 
 fix: fix XSS, introduce Content Security Policy, conditional sessions
