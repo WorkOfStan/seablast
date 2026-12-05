@@ -27,7 +27,7 @@ class SeablastConstant
      */
     public const ADMIN_MAIL_ADDRESS = 'SB:ADMIN_MAIL:ADDRESS';
     /**
-     * @var string flag whether to send emails to admin
+     * @var string bool flag whether to send emails to admin
      */
     public const ADMIN_MAIL_ENABLED = 'SB:ADMIN_MAIL:ENABLED';
     /**
@@ -71,19 +71,21 @@ class SeablastConstant
      */
     public const ERROR_MESSAGE = 'SB:ERROR_MESSAGE';
     /**
-     * @var string Redirection database should be looked up (unused so far)
+     * @var string bool Redirection database should be looked up (unused so far)
      */
     public const FLAG_CHECK_REDIRECTOR = 'SB:redirector:running';
     /**
-     * @var string Accept bounded browser error reports (enabled by default).
+     * @var string bool Accept bounded browser error reports (enabled by default).
      */
     public const FLAG_CLIENT_ERROR_LOGGING = 'SB:client_error:enabled';
+    /** @var string bool Resolve remote IP addresses to hostnames in server logs (enabled by default). */
+    public const FLAG_LOG_REVERSE_DNS = 'SB:log:reverse_dns';
     /**
      * @var string bool is user authenticated
      */
     public const FLAG_USER_IS_AUTHENTICATED = 'SB:USER_IS_AUTHENTICATED';
     /**
-     * @var string Running or under construction
+     * @var string bool Running or under construction
      */
     public const FLAG_WEB_RUNNING = 'SB:web:running';
     /**
@@ -112,22 +114,22 @@ class SeablastConstant
      * @var string string The absolute URL of the root of the application. The literal is expected in Latte.
      */
     public const SB_APP_ROOT_ABSOLUTE_URL = 'SB_APP_ROOT_ABSOLUTE_URL';
-    /** @var string Dynamic-response cache policy; defaults to no-store. */
+    /** @var string string Dynamic-response cache policy; defaults to no-store. */
     public const SB_CACHE_CONTROL = 'SB_CACHE_CONTROL';
     /**
-     * @var string mysqli::set_charset('utf8');
+     * @var string string mysqli::set_charset('utf8');
      */
     public const SB_CHARSET_DATABASE = 'SB_CHARSET_DATABASE';
     /**
-     * @var string Positive application-wide POST allowance per fixed hour.
+     * @var string int Positive application-wide POST allowance per fixed hour.
      */
     public const SB_CLIENT_ERROR_APP_PER_HOUR = 'SB:client_error:app_per_hour';
     /**
-     * @var string Positive application-wide POST allowance per fixed minute.
+     * @var string int Positive application-wide POST allowance per fixed minute.
      */
     public const SB_CLIENT_ERROR_APP_PER_MINUTE = 'SB:client_error:app_per_minute';
     /**
-     * @var string Positive per-client POST allowance per fixed minute.
+     * @var string int Positive per-client POST allowance per fixed minute.
      */
     public const SB_CLIENT_ERROR_CLIENT_PER_MINUTE = 'SB:client_error:client_per_minute';
     /**
@@ -148,7 +150,7 @@ class SeablastConstant
      * @var string Level of PHP built-in error_reporting
      */
     public const SB_ERROR_REPORTING = 'SB:error_reporting';
-    /** @var string Allowed embedding origins; defaults to the single token 'self'. */
+    /** @var string string[] Allowed embedding origins; defaults to the single token 'self'. */
     public const SB_FRAME_ANCESTORS = 'SB_FRAME_ANCESTORS';
     /**
      * @var string string Name of an expected and accepted string GET argument
@@ -173,11 +175,11 @@ class SeablastConstant
     public const SB_INI_SET_SESSION_USE_STRICT_MODE = 'SB_INI_SET_SESSION_USE_STRICT_MODE';
     // SB:LANGUAGE is reserved for Seablast\i18n
     /**
-     * @var string log location
+     * @var string string log location
      */
     public const SB_LOG_DIRECTORY = 'SB_LOG_DIRECTORY';
     /**
-     * @var string trigger and verbosity control for seablast/logger
+     * @var string int trigger and verbosity control for seablast/logger
      */
     public const SB_LOGGING_LEVEL = 'SB:SB_LOGGING_LEVEL';
     /**

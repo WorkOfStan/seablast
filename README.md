@@ -98,6 +98,10 @@ Complete model results and view parameters are not logged, but level 5 enables
 Tracy dumps containing them. Protect SQL logs and diagnostics with suitable access
 and retention controls.
 
+Hostname lookups are enabled by default. With `seablast/logger` 2.0.8 or later,
+use `$SBConfig->flag->deactivate(SeablastConstant::FLAG_LOG_REVERSE_DNS);` in your app
+configuration to skip lookups and log the remote IP address directly.
+
 ### Allowed request hosts
 
 Set `SB_ALLOWED_HOSTS` to exact public hosts, including explicit ports. An empty

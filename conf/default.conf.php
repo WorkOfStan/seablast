@@ -14,6 +14,7 @@ return static function (SeablastConfiguration $SBConfig): void {
     $SBConfig->flag
         ->activate(SeablastConstant::FLAG_WEB_RUNNING) // debug
         ->activate(SeablastConstant::FLAG_CLIENT_ERROR_LOGGING)
+        ->activate(SeablastConstant::FLAG_LOG_REVERSE_DNS)
         ->deactivate(SeablastConstant::ADMIN_MAIL_ENABLED) // default is not sending emails to admin
         ->deactivate(SeablastConstant::USER_MAIL_ENABLED) // default is not sending emails to users
     ;
