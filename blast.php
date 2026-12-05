@@ -3,6 +3,8 @@
 /**
  * blast.php - CLI management script for deployment and development of a Seablast application.
  *
+ * Seablast:v0.2.21
+ *
  * Usage:
  *   php blast.php [--base-url http://localhost]   Set up the application and run Composer, Phinx and PHPUnit.
  *   php blast.php clean                           Preview and remove temporary files after confirmation.
@@ -38,6 +40,7 @@ function blastDefaults(): array
         'protected_paths' => ['conf/', 'blast.php'],
         'cleanup_patterns' => ['cache/*.php', 'cache/*.lock'],
         'composer_command' => ['composer'],
+        'use_phinx' => true,
         'vendor_dir' => 'vendor',
         'bin_dir' => 'vendor/bin',
         'phpstan_binary' => 'phpstan.phar',
@@ -70,7 +73,7 @@ function blastUsage(): void
  *
  * @return array{
  *     base_url: string, directories: list<string>, protected_paths: list<string>, cleanup_patterns: list<string>,
- *     composer_command: non-empty-list<string>, vendor_dir: string, bin_dir: string,
+ *     composer_command: non-empty-list<string>, vendor_dir: string, bin_dir: string, use_phinx: bool,
  *     phpstan_binary: string, phpstan_config: string, phpstan_memory_limit: string
  * }
  */
@@ -89,6 +92,10 @@ function blastLoadConfig(string $root): array
             throw new RuntimeException("Configuration must return a callable: $relativePath");
         }
         $override($config);
+    }
+
+    if (!is_bool($config['use_phinx'] ?? null)) {
+        throw new RuntimeException("Configuration 'use_phinx' must be a boolean.");
     }
 
     $lists = [];
@@ -323,7 +330,7 @@ function blastWebUrl(string $baseUrl, string $path): string
     return rtrim($baseUrl, '/') . '/' . $encoded . ($trailingSlash ? '/' : '');
 }
 
-/** @param array{base_url: string, directories: list<string>, protected_paths: list<string>} $config */
+/** @param array{base_url: string, directories: list<string>, protected_paths: list<string>, use_phinx: bool} $config */
 function blastSetupEnvironment(array $config, string $root): bool
 {
     blastMessage('-- Setting up environment --');
@@ -371,6 +378,10 @@ function blastSetupEnvironment(array $config, string $root): bool
         return false;
     }
 
+    if (!$config['use_phinx']) {
+        return true;
+    }
+
     // A Phinx configuration is required to run the test and development migrations.
     $phinxConfig = blastPath($root, 'conf/phinx.local.php');
     $phinxTemplate = blastPath($root, 'conf/phinx.dist.php');
@@ -398,27 +409,33 @@ function blastPhpUnit(array $config, string $root): void
     blastVendorBinary($config, $root, 'phpunit');
 }
 
-/** @param array{composer_command: non-empty-list<string>, bin_dir: string} $config */
+/** @param array{composer_command: non-empty-list<string>, bin_dir: string, use_phinx: bool} $config */
 function blastAssemble(array $config, string $root): void
 {
     blastMessage('-- Updating Composer dependencies --');
     blastComposer($config, $root, ['update', '-a', '--prefer-dist', '--no-progress']);
 
-    blastMessage('-- Running database migrations: testing --');
-    // Prepare a separate test database. Its credentials belong in the testing
-    // section of conf/phinx.local.php; drop its tables when migrations change.
-    blastVendorBinary($config, $root, 'phinx', [
-        'migrate', '-e', 'testing', '--configuration', './conf/phinx.local.php',
-    ]);
+    if ($config['use_phinx']) {
+        blastMessage('-- Running database migrations: testing --');
+        // Prepare a separate test database. Its credentials belong in the testing
+        // section of conf/phinx.local.php; drop its tables when migrations change.
+        blastVendorBinary($config, $root, 'phinx', [
+            'migrate', '-e', 'testing', '--configuration', './conf/phinx.local.php',
+        ]);
+    } else {
+        blastMessage('-- Phinx migrations are skipped --', true);
+    }
 
     // PHPUnit must explicitly use the testing database; Phinx's -e does not configure PHPUnit.
     // A failing test must prevent the development migrations from running.
     blastPhpUnit($config, $root);
 
-    blastMessage('-- Running database migrations: development --');
-    blastVendorBinary($config, $root, 'phinx', [
-        'migrate', '-e', 'development', '--configuration', './conf/phinx.local.php',
-    ]);
+    if ($config['use_phinx']) {
+        blastMessage('-- Running database migrations: development --');
+        blastVendorBinary($config, $root, 'phinx', [
+            'migrate', '-e', 'development', '--configuration', './conf/phinx.local.php',
+        ]);
+    }
 }
 
 /** @param array{cleanup_patterns: list<string>} $config */
