@@ -268,7 +268,8 @@ function blastRunCommand(array $arguments, string $root, bool $retryDeleteFailur
  */
 function blastComposer(array $config, string $root, array $args): void
 {
-    $retryDeleteFailure = DIRECTORY_SEPARATOR === '\\' && in_array($args[0] ?? '', ['install', 'update', 'require'], true);
+    $retryDeleteFailure = //
+      DIRECTORY_SEPARATOR === '\\' && in_array($args[0] ?? '', ['install', 'update', 'require'], true);
     blastRunCommand(array_merge($config['composer_command'], $args), $root, $retryDeleteFailure);
 }
 
