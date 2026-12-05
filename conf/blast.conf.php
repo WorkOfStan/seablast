@@ -39,4 +39,12 @@ return static function (array &$config): void {
 
     // For applications without Phinx migrations, skip Phinx setup and both migration runs.
     //$config['use_phinx'] = false;
+
+    // Optional: Keep the cache defaults and include other files to be cleaned up
+    $cleanupPatterns = $config['cleanup_patterns'] ?? [];
+    if (!is_array($cleanupPatterns)) {
+        throw new RuntimeException("Configuration 'cleanup_patterns' must be an array.");
+    }
+    //$cleanupPatterns[] = 'uploads/audios/*.del';
+    //$config['cleanup_patterns'] = $cleanupPatterns;
 };

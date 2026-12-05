@@ -27,6 +27,8 @@ feat: Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups
 
 - ci(blast.php): Allow applications to disable Phinx setup and migrations in Blast with `use_phinx`.
 - Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups in server logs with `seablast/logger` 2.0.8 or later. Keep lookups enabled by default.
+- ci(blast.php): Retry a failed Composer install, update or require once on Windows when Composer reports it could not delete a file.
+- ci(blast.php): Add additional patterns for files to be cleaned up.
 
 ### Security
 
