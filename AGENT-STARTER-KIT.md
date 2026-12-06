@@ -173,6 +173,9 @@ exceptions are rethrown unchanged; diagnostics only annotate an existing Seablas
 
 ## Bundled Administration Color Fields
 
+The bundled admin template also consumes server-detected Boolean fields. Applications can
+enable insert/delete controls by mapping the [optional row endpoint](README.md#5-granting-insertdelete-row-permissions-on-a-table-to-a-role).
+
 Follow the [administration configuration](README.md#administration), including
 role inheritance limits. `ADMIN_COLOR_FIELDS` accepts only `#rrggbb` (uppercase is
 normalized). When overriding `admin.latte`, retain escaped invalid-value display,

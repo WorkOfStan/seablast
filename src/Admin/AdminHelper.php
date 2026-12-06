@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seablast\Seablast\Admin;
 
 use Seablast\Seablast\Exceptions\DbmsException;
+use Seablast\Seablast\Exceptions\SeablastConfigurationException;
 use Seablast\Seablast\SeablastConfiguration;
 use Seablast\Seablast\SeablastConstant;
 use Seablast\Seablast\Superglobals;
@@ -81,40 +82,19 @@ class AdminHelper
     {
         // todo if SeablastConstant::APP_SELECTED_TABLE not defined, try to get it and if not possible throw \Exception
         $cols = [];
-        // todo refactor by recursion or smaller method
-        foreach ([SeablastConstant::ADMIN_TABLE_VIEW, SeablastConstant::ADMIN_TABLE_EDIT] as $accessRightsTypes) {
-            if (
-                in_array(
-                    $this->configuration->getInt(SeablastConstant::USER_ROLE_ID),
-                    [1, 2]
-                ) && $this->configuration->exists($accessRightsTypes . SeablastConstant::USER_ROLE_EDITOR)
-            ) {
-                $arr = $this->configuration->getArrayArrayString(
-                    $accessRightsTypes . SeablastConstant::USER_ROLE_EDITOR
-                );
-                if (array_key_exists($this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE), $arr)) {
-                    $colsContent = [
-                        (($accessRightsTypes === SeablastConstant::ADMIN_TABLE_VIEW) ? 'view' : 'edit') =>
-                        $arr[$this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE)]
-                    ];
-                    $cols = array_merge($cols, $colsContent);
+        $permissions = ['view' => SeablastConstant::ADMIN_TABLE_VIEW, 'edit' => SeablastConstant::ADMIN_TABLE_EDIT];
+        $roleSuffixes = $this->roleSuffixes();
+        foreach ($permissions as $access => $permission) {
+            foreach ($roleSuffixes as $suffix) {
+                try {
+                    $byTable = $this->configuration->getArrayArrayString($permission . $suffix);
+                } catch (SeablastConfigurationException $missingColumnList) {
+                    // A table grant can exist under the same key without a column list.
+                    continue;
                 }
-            }
-            if (
-                in_array(
-                    $this->configuration->getInt(SeablastConstant::USER_ROLE_ID),
-                    [1]
-                ) && $this->configuration->exists($accessRightsTypes . SeablastConstant::USER_ROLE_ADMIN)
-            ) {
-                $arr = $this->configuration->getArrayArrayString(
-                    $accessRightsTypes . SeablastConstant::USER_ROLE_ADMIN
-                );
-                if (array_key_exists($this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE), $arr)) {
-                    $colsAdmin = [
-                        (($accessRightsTypes === SeablastConstant::ADMIN_TABLE_VIEW) ? 'view' : 'edit') =>
-                        $arr[$this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE)]
-                    ];
-                    $cols = array_merge($cols, $colsAdmin);
+                $table = $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE);
+                if (isset($byTable[$table])) {
+                    $cols[$access] = $byTable[$table];
                 }
             }
         }
@@ -129,22 +109,14 @@ class AdminHelper
      */
     public function getAllowedTables(string $permission): array
     {
-        // suffixes that are allowed for that USER_ROLE_ID
-        $roleSuffixes = [
-            1 => [
-                SeablastConstant::USER_ROLE_EDITOR,
-                SeablastConstant::USER_ROLE_ADMIN,
-            ],
-            2 => [
-                SeablastConstant::USER_ROLE_EDITOR,
-            ],
-        ];
-
         $tables = [];
 
-        foreach ($roleSuffixes[$this->configuration->getInt(SeablastConstant::USER_ROLE_ID)] as $suffix) {
-            if ($this->configuration->exists($permission . $suffix)) {
+        foreach ($this->roleSuffixes() as $suffix) {
+            try {
                 $tables = array_merge($tables, $this->configuration->getArrayString($permission . $suffix));
+            } catch (SeablastConfigurationException $missingTableList) {
+                // Column grants alone do not grant access to the table.
+                continue;
             }
         }
         if ($this->configuration->getInt(SeablastConstant::SB_LOGGING_LEVEL) >= 5) { // Dump when severity DEBUG
@@ -169,5 +141,21 @@ class AdminHelper
         if (is_string($selectedTable) && in_array($selectedTable, $this->allowedTables, true)) {
             $this->configuration->setString(SeablastConstant::APP_SELECTED_TABLE, $selectedTable);
         }
+    }
+
+    /** @return string[] Editor permissions precede administrator overrides. */
+    private function roleSuffixes(): array
+    {
+        // suffixes that are allowed for that USER_ROLE_ID
+        $roleSuffixes = [
+            1 => [
+                SeablastConstant::USER_ROLE_EDITOR,
+                SeablastConstant::USER_ROLE_ADMIN,
+            ],
+            2 => [
+                SeablastConstant::USER_ROLE_EDITOR,
+            ],
+        ];
+        return $roleSuffixes[$this->configuration->getInt(SeablastConstant::USER_ROLE_ID)] ?? [];
     }
 }
