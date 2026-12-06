@@ -288,9 +288,28 @@ $SBConfig->setArrayArrayString(
 <a id="syntax-3"></a>
 
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
-via `setArrayString()`. They expose permission flags; the bundled UI/API does not
-implement insert/delete workflows <!-- TODO update admin pages -->. Custom implementations must enforce permissions,
-require appropriate edit rights for inserts, and review cascading deletes.
+via `setArrayString()`. Existing applications can use the model's `insertable` and
+`deletable` flags independently. To enable the bundled row controls, map the optional
+endpoint in your application's configuration and grant each operation on the intended tables.
+
+```php
+$SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/api/table-row', [
+    'model' => \Seablast\Seablast\Admin\ApiTableRowUpdateModel::class,
+    'roleIds' => '1, 2',
+    'code' => 't',
+])->addArrayString(SeablastConstant::ADMIN_TABLE_INSERT_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
+```
+
+The bundled page shows controls when this path maps to the bundled model and the role has the
+corresponding permission. The endpoint requires table view access, the operation's table grant,
+and an `sb_json` CSRF token. Use JSON and pass the table as `?t=table`.
+
+- **POST** accepts `csrfToken` and at least one editable column. Omit optional fields to use their
+  database defaults. The insert form omits empty inputs. API clients can explicitly send an empty
+  string or SQL `NULL` for a compatible field. Configured colors must pass the same validation as inline edits.
+- **DELETE** accepts `csrfToken` and a nonzero decimal integer `id` within PHP's integer range.
+  The page asks for confirmation. Review foreign keys before granting this permission because
+  the database applies cascading deletes. A missing row returns 404 and a constraint conflict returns 409.
 
 The selected table is `?t=table`; filters repeat `condition[]=columnIndex|value`,
 ordering uses `order=a0,d2`, and results are capped at 250 rows without pagination.
@@ -308,9 +327,10 @@ composite primary keys are unsupported. Override opinionated menu links such as
 column names for the selected admin table. Detection checks the SQL column types and verifies that
 stored values are limited to `0`, `1`, or `NULL`.
 
-This is runtime metadata for application code and custom templates. Do not configure it manually:
-`AdminModel` overwrites it with the detection result when a table is selected. The bundled admin
-template currently does not consume this metadata or automatically render checkboxes.
+`AdminModel` sets this runtime metadata when a table is selected. The bundled template displays native
+checkboxes with read-only fields disabled and SQL `NULL` shown as indeterminate. Changing an editable
+checkbox sends `"0"` or `"1"` through the inline update API. A failed save restores the previous state.
+Configured color fields retain their color editor.
 
 #### Color editor for selected fields
 

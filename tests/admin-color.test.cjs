@@ -45,24 +45,29 @@ assert.equal(colorElements[0].style.backgroundColor, "#abcdef");
 assert.equal(colorElements[1].style.backgroundColor, undefined);
 assert.equal(colorElements[2].style.backgroundColor, undefined);
 
-// Render the production template, so the test includes Latte's JavaScript serialization.
+// Render the production template, so the test includes Latte's serialization of JavaScript data.
 const php = String.raw`
 require 'vendor/autoload.php';
 $c = new Seablast\Seablast\SeablastConfiguration();
 $c->setString('SB_APP_ROOT_ABSOLUTE_URL', 'https://example.test');
 $c->setInt('SB_WEB_FORCE_ASSET_VERSION', 1);
-echo (new Latte\Engine())->renderToString('views/admin.latte', [
- 'configuration' => $c, 'csrfToken' => 'test', 'menu' => [], 'content' => [],
+$html = (new Latte\Engine())->renderToString('views/admin.latte', [
+ 'configuration' => $c, 'csrfToken' => 'test', 'menu' => [], 'content' => ['items'],
  'columns' => ['id', '</script><img src=x onerror=alert(1)>'],
  'editable' => [], 'conditionDetails' => [], 'table' => [],
-]);`;
-const html = execFileSync(process.env.PHP_BINARY || "php", ["-r", php], {
+]);
+libxml_use_internal_errors(true);
+$document = new DOMDocument();
+$document->loadHTML($html);
+echo $document->getElementById('condition-container')->getAttribute('data-columns');`;
+const columns = execFileSync(process.env.PHP_BINARY || "php", ["-r", php], {
   cwd: root,
   encoding: "utf8",
   env: { ...process.env, XDEBUG_MODE: "off" },
 });
-const start = html.indexOf("function addCondition()");
-const end = html.indexOf("// Function to remove a condition", start);
+const admin = fs.readFileSync(path.join(root, "assets/scripts/admin.js"), "utf8");
+const start = admin.indexOf("function addCondition()");
+const end = admin.indexOf("// Function to remove a condition", start);
 assert.ok(start > 0 && end > start);
 const groups = [];
 function element(tag) {
@@ -83,13 +88,14 @@ function element(tag) {
 const dom = vm.createContext({
   document: { createElement: element },
   conditionContainer: {
+    0: { dataset: { columns } },
     append(group) {
       groups.push(group);
     },
   },
 });
 vm.runInContext(
-  html.slice(start, end) + "\naddCondition(); addCondition();",
+  admin.slice(start, end) + "\naddCondition(); addCondition();",
   dom,
 );
 assert.equal(groups.length, 2);

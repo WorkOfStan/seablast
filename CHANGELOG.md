@@ -19,6 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.22] - TBD
+
+feat(admin): Add native Poseidon Boolean controls
+
+### Added
+
+- Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
+
+### Fixed
+
+- Open the inline editor on the editable cell when a user clicks a child element.
+- Resolve table and column grants independently when only one list exists for a role.
+
 ## [0.2.21] - 2026-12-05
 
 feat: Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups

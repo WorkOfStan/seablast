@@ -97,11 +97,13 @@ class ApiTableUpdateModel extends GenericRestApiJsonModel
                     $columnTypes[$column],
                     ['float', 'double', 'decimal']
                 ) && !is_numeric($this->data->val)
+            ) || (
+                $columnTypes[$column] === 'bit' && !in_array($this->data->val, ['0', '1'], true)
             ) || !in_array(
                 $columnTypes[$column],
                 [
                     // all accepted types
-                    'int', 'bigint', 'smallint', 'tinyint',
+                    'int', 'bigint', 'smallint', 'tinyint', 'bit',
                     'float', 'double', 'decimal',
                     'char', 'varchar', 'text', 'tinytext', 'mediumtext', 'longtext',
                     'timestamp', // comparing timestamp as pattern is not optimal //todo improve
@@ -115,11 +117,13 @@ class ApiTableUpdateModel extends GenericRestApiJsonModel
         // Update value
         //UPDATE `app_items` SET `active` = '0' WHERE `app_items`.`id` = 2;
         // todo SQL statement would be safer
+        // MySQL BIT columns require a bit literal. A quoted character '0' or '1' is a byte of text.
+        $sqlValue = $columnTypes[$column] === 'bit' ? "b'" . $this->data->val . "'"
+            : "'" . $this->configuration->mysqli()->real_escape_string($this->data->val) . "'";
         $mysqliResult = $this->configuration->mysqli()->query(
             'UPDATE `' . $this->configuration->dbmsTablePrefix()
             . $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE)
-            . '` SET `' . $column . "` = '"
-            . $this->configuration->mysqli()->real_escape_string($this->data->val) . "' WHERE `"
+            . '` SET `' . $column . '` = ' . $sqlValue . ' WHERE `'
             . $this->configuration->dbmsTablePrefix()
             . $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE)
             . '`.`id` = ' . $id

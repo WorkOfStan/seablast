@@ -48,7 +48,7 @@ $(() => {
     // The overlay.create function is only called when an element with the .editable class and both
     // data-api-parameter and data-api attributes is clicked.
     $("body").on("click", ".editable[data-api-parameter][data-api]", (e) =>
-      overlay.create($(e.target)),
+      overlay.create($(e.currentTarget)),
     );
   }
 });
