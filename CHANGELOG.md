@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.22] - 2026-12-12
+
+feat(sendAuthToken): Expose parsed social-login failures
+
+### Added
+
+- Expose parsed social-login failures through the optional `sendAuthToken` callback `onFailure`.
+
 ## [0.2.21] - 2026-12-05
 
 feat: Add `FLAG_LOG_REVERSE_DNS` to let applications disable hostname lookups
@@ -654,7 +662,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...HEAD?w=1
+[0.2.22]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...v0.2.22?w=1
 [0.2.21]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...v0.2.21?w=1
 [0.2.20]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...v0.2.20?w=1
 [0.2.19]: https://github.com/WorkOfStan/seablast/compare/v0.2.18...v0.2.19?w=1
