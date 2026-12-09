@@ -25,7 +25,7 @@ $(() => {
    * @param {string} authToken  Social provider-issued auth token.
    * @param {string} provider   Provider name, e.g. "google" | "facebook" .
    * @param {{log: (message: string, level?: string) => void}} errorLogger  Logger with a .log(message, level) method.
-   * @param {{ userRoute?: string }} [options]  Optional settings. If userRoute is provided and current path differs, it will redirect there on success; otherwise it just reloads the page to refresh the menu.
+   * @param {{ userRoute?: string, onFailure?: (response: object) => void }} [options]  Optional settings. If userRoute is provided and current path differs, it will redirect there on success; otherwise it just reloads the page to refresh the menu.
    * @returns {void}
    */
   window.sendAuthToken = (authToken, provider, errorLogger, options = {}) => {
@@ -52,6 +52,9 @@ $(() => {
           }
         } else {
           // Handle login failure.
+          if (typeof options.onFailure === "function") {
+            options.onFailure(data);
+          }
           if (errorLogger && typeof errorLogger.log === "function") {
             errorLogger.log(
               `Social login to ${provider} failed: ${JSON.stringify(data)}`,
