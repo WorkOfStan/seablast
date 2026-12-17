@@ -42,6 +42,8 @@ class SeablastConstant
      * @var string string prefix for tables with INSERT row allowed for edit for roleId
      */
     public const ADMIN_TABLE_INSERT_ROW = 'SB:ADMIN_TABLE_INSERT_ROW';
+    /** @var string int maximum number of rows displayed in the admin table. */
+    public const ADMIN_TABLE_MAX_ROWS = 'SB:ADMIN_TABLE_MAX_ROWS';
     /**
      * @var string string prefix for tables with fields available for view for roleId
      */
