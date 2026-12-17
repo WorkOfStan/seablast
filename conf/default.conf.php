@@ -45,6 +45,7 @@ return static function (SeablastConfiguration $SBConfig): void {
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_CLIENT_PER_MINUTE, 20)
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_APP_PER_MINUTE, 100)
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_APP_PER_HOUR, 1000)
+        ->setInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS, 250)
         // Database
         // Does not have to be 'testing' expected by the automatic GitHub tests as environment is set in the unit tests
         // like this: `$setup->getConfiguration()->setString(SeablastConstant::SB_PHINX_ENVIRONMENT, 'testing');`

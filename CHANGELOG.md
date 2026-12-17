@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.23] - 2026-12-17
+
+feat: Make admin table row limit configurable
+
+### Added
+
+- Allow applications to configure the maximum number of admin table rows, defaulting to 250.
+
 ## [0.2.22] - 2026-12-12
 
 feat(sendAuthToken): Expose parsed social-login failures

@@ -47,7 +47,7 @@ class TableViewModel implements SeablastModelInterface
         $this->superglobals = $superglobals;
         $this->adminHelper = new AdminHelper($this->configuration, $this->superglobals);
         $this->adminHelper->populateSelectedTable();
-        // TODO be able to change Limit (i.e. paging)
+        // TODO add paging
         // TODO Count the possible rows
     }
 
@@ -155,6 +155,11 @@ class TableViewModel implements SeablastModelInterface
     private function escapeIdentifier(string $identifier): string
     {
         return '`' . str_replace('`', '``', $identifier) . '`';
+    }
+
+    private function rowLimitClause(): string
+    {
+        return ' LIMIT 0,' . $this->configuration->getInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS);
     }
 
     /**
@@ -296,8 +301,8 @@ WHERE
             . 'FROM `' . $this->configuration->dbmsTablePrefix()
             . $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE) . '` '
             . $sql
-            // todo allow paging instead of hard limit
-            . ' LIMIT 0,250'
+            // TODO allow paging instead of a fixed offset
+            . $this->rowLimitClause()
         );
         $data = [];
         // Fetch each row and add it to the $data array

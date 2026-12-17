@@ -293,7 +293,13 @@ implement insert/delete workflows <!-- TODO update admin pages -->. Custom imple
 require appropriate edit rights for inserts, and review cascading deletes.
 
 The selected table is `?t=table`; filters repeat `condition[]=columnIndex|value`,
-ordering uses `order=a0,d2`, and results are capped at 250 rows without pagination.
+ordering uses `order=a0,d2`, and results are capped at 250 rows by default without
+pagination. Set `SeablastConstant::ADMIN_TABLE_MAX_ROWS` to change the cap:
+
+```php
+$SBConfig->setInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS, 500);
+```
+
 Inline updates use GET parameters `t`, `key`, `id` and JSON fields `csrfToken`, `val`.
 Send `val` as a JSON string, including for numeric columns; non-color values are
 trimmed and checked against supported SQL column types. Color validation occurs
