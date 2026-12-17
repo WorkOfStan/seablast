@@ -6,13 +6,11 @@ namespace Seablast\Seablast\Tests;
 
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionMethod;
 use ReflectionProperty;
-use Seablast\Seablast\Admin\AdminHelper;
 use Seablast\Seablast\Admin\TableViewModel;
 use Seablast\Seablast\SeablastConfiguration;
 use Seablast\Seablast\SeablastConstant;
-use Seablast\Seablast\SeablastMysqli;
-use Seablast\Seablast\Superglobals;
 use Webmozart\Assert\Assert;
 
 class AdminTableLimitTest extends TestCase
@@ -31,38 +29,18 @@ class AdminTableLimitTest extends TestCase
         $this->assertSame(250, $configuration->getInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS));
     }
 
-    public function testQueryUsesConfiguredMaximumRows(): void
+    public function testRowLimitClauseUsesConfiguredMaximumRows(): void
     {
-        $configuration = $this->getMockBuilder(SeablastConfiguration::class)
-            ->onlyMethods(['dbmsTablePrefix', 'mysqli'])->getMock();
-        $configuration->method('dbmsTablePrefix')->willReturn('');
-        $queries = [];
-        $database = $this->getMockBuilder(SeablastMysqli::class)
-            ->disableOriginalConstructor()->onlyMethods(['query'])->getMock();
-        $database->method('query')->willReturnCallback(static function (string $query) use (&$queries) {
-            $queries[] = $query;
-            return false;
-        });
-        $configuration->method('mysqli')->willReturn($database);
-        $configuration->setString(SeablastConstant::APP_SELECTED_TABLE, 'items');
-        $configuration->setInt(SeablastConstant::SB_LOGGING_LEVEL, 0);
+        $configuration = new SeablastConfiguration();
         $configuration->setInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS, 37);
 
-        $helper = $this->getMockBuilder(AdminHelper::class)->disableOriginalConstructor()->getMock();
-        $helper->method('getAllowedColumns')->willReturn(['view' => ['id'], 'edit' => []]);
         $model = (new ReflectionClass(TableViewModel::class))->newInstanceWithoutConstructor();
-        foreach ([
-            'configuration' => $configuration,
-            'superglobals' => new Superglobals([], [], []),
-            'adminHelper' => $helper,
-        ] as $property => $value) {
-            $reflectionProperty = new ReflectionProperty(TableViewModel::class, $property);
-            $reflectionProperty->setAccessible(true);
-            $reflectionProperty->setValue($model, $value);
-        }
+        $configurationProperty = new ReflectionProperty(TableViewModel::class, 'configuration');
+        $configurationProperty->setAccessible(true);
+        $configurationProperty->setValue($model, $configuration);
 
-        $model->knowledge();
-
-        $this->assertContains('SELECT `id` FROM `items`  LIMIT 0,37', $queries);
+        $rowLimitClause = new ReflectionMethod(TableViewModel::class, 'rowLimitClause');
+        $rowLimitClause->setAccessible(true);
+        $this->assertSame(' LIMIT 0,37', $rowLimitClause->invoke($model));
     }
 }

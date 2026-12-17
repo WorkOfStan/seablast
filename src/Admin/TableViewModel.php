@@ -157,6 +157,11 @@ class TableViewModel implements SeablastModelInterface
         return '`' . str_replace('`', '``', $identifier) . '`';
     }
 
+    private function rowLimitClause(): string
+    {
+        return ' LIMIT 0,' . $this->configuration->getInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS);
+    }
+
     /**
      * Get the foreign keys information.
      *
@@ -297,7 +302,7 @@ WHERE
             . $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE) . '` '
             . $sql
             // TODO allow paging instead of a fixed offset
-            . ' LIMIT 0,' . $this->configuration->getInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS)
+            . $this->rowLimitClause()
         );
         $data = [];
         // Fetch each row and add it to the $data array
