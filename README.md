@@ -221,7 +221,15 @@ Seablast provides an administration page at `/poseidon` by default. Use it to br
 
 By default, the page is available to administrators (role ID `1`) and editors (role ID `2`), using the same role IDs as Seablast Auth. Your application controls which tables each role can access and which columns it can view or edit. The configuration is declarative and role-driven.
 
-Administrators inherit the editor’s table permissions and column lists. To give administrators access to additional tables, grant those separately. To change which columns administrators can view or edit on a table, supply the complete list for that permission. An administrator’s list replaces the editor’s list for the same table and permission. <!-- TODO investigate whether it is a bug or a feature -->
+Administrators inherit all editor table grants and can receive additional table grants.
+For each table, Poseidon resolves the read-only (`VIEW`) and editable (`EDIT`) column lists independently.
+Omit an administrator list to inherit the editor’s list. Supply a list to **replace the entire inherited
+list** for that table and permission. An empty list (`[]`) clears that permission’s column list.
+
+This replacement is intentional. It lets the two roles treat the same column differently.
+For example, if editors have `VIEW = [id, published]` and `EDIT = [title]`, administrators can have
+`VIEW = [id]` and `EDIT = [title, published]`. Override both lists when moving a column between them
+so it appears only once. Include `title` in the administrator’s `EDIT` list to keep it editable.
 
 #### Admin Table Configuration
 

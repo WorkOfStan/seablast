@@ -32,6 +32,7 @@ feat(admin): Add native Poseidon Boolean controls
 - Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
 - Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
 - Document Poseidon row validation and the proposed upload extension in the reconciliation audit.
+- Clarify how administrators can override inherited read-only and editable column lists independently.
 
 ### Fixed
 

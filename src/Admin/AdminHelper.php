@@ -94,6 +94,7 @@ class AdminHelper
                 }
                 $table = $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE);
                 if (isset($byTable[$table])) {
+                    // Replace each list independently so a read-only editor column can be editable for admins.
                     $cols[$access] = $byTable[$table];
                 }
             }
