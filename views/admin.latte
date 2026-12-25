@@ -59,11 +59,25 @@
     div.content main {
         flex: 5; /* Adjusts the width of the main content. Change as necessary. */
     }
+    .add-row input[type="text"] {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+    .bool-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: max-content;
+        min-width: 24px;
+        min-height: 24px;
+        margin: 0 auto;
+        cursor: pointer;
+    }
     .bool-toggle__input {
         width: 18px;
         height: 18px;
-        margin: 3px;
-        vertical-align: middle;
+        margin: 0;
         cursor: pointer;
     }
     .bool-toggle__input:disabled {
@@ -113,6 +127,7 @@
         {var $colorFields = $configuration->exists('SB:ADMIN_COLOR_FIELDS') ? $configuration->getArrayString('SB:ADMIN_COLOR_FIELDS') : []}
         {* The default row endpoint is shared by all tables. Grants determine which controls appear. *}
         {var $canInsert = !empty($insertable) && $editable}
+        {var $insertInId = $canInsert && in_array('id', $columns, true) && !in_array('id', $editable, true)}
         {var $canDelete = !empty($deletable)}
         <div class="table-container">
             <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
@@ -133,17 +148,26 @@
                             {var $color = $isColor ? Seablast\Seablast\Admin\AdminColor::normalize($value) : null}
                             <td data-column="{$key}" class="{if $key === 'id'}fixed-column{/if}{if $canEdit && !$isBoolean} editable{if $isColor} color-edit{/if}{/if}"
                                 {if $canEdit}data-api-parameter="val" data-api="api/poseidon/?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&key={rawurlencode($key)}&id={$row['id']}"{/if}
-                                {if $color !== null}data-admin-color="{$color}"{/if}>{if $isBoolean}<input type="checkbox" class="bool-toggle__input" aria-label="{$key}"{if in_array($value, [1, '1', "\x01"], true)} checked{/if}{if $value === null} data-null{/if}{if !$canEdit} disabled{/if}>{else}{$value}{/if}</td>
+                                {if $color !== null}data-admin-color="{$color}"{/if}>{if $isBoolean}
+                                <label class="bool-toggle">
+                                    <input type="checkbox" class="bool-toggle__input" aria-label="{$key|capitalize}"{if in_array($value, [1, '1', "\x01"], true)} checked{/if}{if $value === null} data-null{/if}{if !$canEdit} disabled{/if}>
+                                </label>
+                            {else}{$value}{/if}</td>
                         {/foreach}
+                        {* TODO až bude vyřešena localisation pro Seablast, tak button Smazat => Delete *}
                         <td n:if="$canDelete"><button type="button" class="delete-row-button" data-id="{$row['id']}">Delete</button></td>
                     </tr>
                     <tr n:if="$canInsert" class="add-row">
-                        <td n:foreach="$columns as $column">
-                            <input n:if="in_array($column, $editable, true)" type="text" data-column="{$column}" aria-label="{$column}">
+                        <td n:foreach="$columns as $column" n:class="$column === 'id' ? 'fixed-column'">
+                            {if $insertInId && $column === 'id'}
+                                <button type="button" class="add-row-button">Insert</button>
+                            {elseif in_array($column, $editable, true)}
+                                <input type="text" data-column="{$column}" aria-label="{$column}">
+                            {/if}
                         </td>
                         <td n:if="$canDelete"></td>
                     </tr>
-                    <tr n:if="$canInsert">
+                    <tr n:if="$canInsert && !$insertInId">
                         <td colspan="{count($columns) + ($canDelete ? 1 : 0)}"><button type="button" class="add-row-button">Insert row</button></td>
                     </tr>
                 </tbody>

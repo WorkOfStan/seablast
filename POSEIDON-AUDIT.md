@@ -8,7 +8,7 @@ This comparison uses Seablast `8a68311` (2026-12-05) and Protokronika `3ca7e78` 
 
 | Component / file | Seablast path | Protokronika path | Estimated copy date | Last relevant Seablast change | Last relevant Protokronika change | Status | Resolution |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Admin page model | `src/Admin/AdminModel.php` | Former `src/Models/AdminModel.php` | App → framework by 2025-08-03, `6cb368d` | 2026-06-28 `149f88b` | 2025-12-11 `857c634` removed copy | Upstream owns model | Keep permission flags, role inheritance, and Boolean discovery. Expose the row endpoint to the view by default. |
+| Admin page model | `src/Admin/AdminModel.php` | Former `src/Models/AdminModel.php` | App → framework by 2025-08-03, `6cb368d` | 2026-06-28 `149f88b` | 2025-12-11 `857c634` removed copy | Upstream owns model | Keep permission flags, role inheritance, and Boolean discovery. The template builds the shared row URL when it renders either control. |
 | Permissions and metadata | `src/Admin/AdminHelper.php` | Former `src/Models/AdminHelper.php` | App → framework by 2025-08-03, identical blob | 2026-10-17 `f5a7c9d` ordering, 2026-01-25 `22bc728` row grants | 2025-12-11 `857c634` removed copy | Upstream shared by both | Use the same grants for rendering and writes. Look up table lists and column lists separately even when they share a configuration key. |
 | Table listing | `src/Admin/TableViewModel.php` | Former `src/Models/TableViewModel.php` | App → framework by 2025-08-03, `6cb368d` | 2026-10-17 `f5a7c9d` ordering, 2026-06-28 `149f88b` behavior | 2025-12-11 `857c634` removed copy | Upstream ahead | Retain filters, multi-column ordering, the 250-row cap, and verification of stored Boolean-like values. |
 | Inline value API | `src/Admin/ApiTableUpdateModel.php` | Former `src/Models/ApiTableUpdateModel.php` | App → framework by 2025-08-03, `6cb368d` | 2026-10-24 `8e580ec` | 2025-12-11 `857c634` removed main copy | Upstream owns model | Keep the string-valued update contract and strict colors. Allow validated 0/1 bit literals for checkbox writes. |
@@ -37,13 +37,71 @@ This comparison uses Seablast `8a68311` (2026-12-05) and Protokronika `3ca7e78` 
 
 The comparisons used local Git refs, per-path `log --follow`, `log --all` for pre-squash revisions, `blame` on the surviving handlers and template, `show` on additions and removals, and Git blob IDs and line-sequence diffs across repositories. The component change columns cover relevant edits. Other commits on large shared stylesheets, layouts and configuration files also changed unrelated application behavior.
 
+## Mainstream review
+
+### Row API differences
+
+Both implementations support POST and DELETE. The [Seablast administration contract](README.md#administration)
+defines the request format. Clients switching from Protokronika should account for these differences.
+
+| Area | Protokronika | Seablast |
+| --- | --- | --- |
+| Request checks | Dispatches after JSON processing and checks operation grants. | Rejects unsupported methods before reading the body. Requires CSRF, role 1 or 2, table visibility and the operation grant. |
+| Insert fields | Iterates configured editable fields, ignoring extra input. Names missing required editable fields. | Rejects extra fields and checks required columns across the schema, including those outside the edit grant. Returns a generic missing-field error. |
+| Defaults and types | May replace a nonnumeric integer input with its database default. Casts most other values to strings. | Rejects invalid integer syntax, checks numeric fields, single-bit values, nullability and colors. Omit optional fields to use defaults. |
+| Database-managed values | Recognizes auto-increment when deciding which fields are required. | Skips omitted auto-increment and generated fields and rejects explicit values for either. |
+| Delete | Casts the supplied ID to an integer and includes it in the success message. | Requires a nonzero decimal integer in PHP range and returns `Row deleted.` Both scripts remove the row without displaying the success message. |
+| SQL and diagnostics | Uses named parameters, dumps metadata and may dump submitted values. Database errors propagate. | Quotes identifiers, binds values by position and disables parent input diagnostics. Maps SQLSTATE classes 22 and 23 to HTTP 400 and 409 respectively. Other database errors propagate. |
+
+For example, the database can compute `total` from `quantity * unit_price` independently of an
+auto-increment `id`. Virtual columns are evaluated on read. Stored columns (also called persistent
+in MariaDB) are calculated on write. Grant editing only on the source fields and let the database
+supply both `id` and `total`.
+
+### Template and browser behavior
+
+- The native checkbox exposes its own state. Its stable `aria-label` matches the capitalized column
+  heading and replaces Protokronika's visually hidden `.sr-only` text. The centered label restores a
+  24 × 24 pixel click target around the 18 × 18 pixel control. Read-only and nullable states remain distinct.
+- Browser-default text input widths in the insert row widened every editable column, even when that
+  row was off screen. Sizing inputs to their cells lets short columns shrink and leaves room for text.
+- Insert occupies the sticky read-only `id` cell. The fallback below the row preserves an editable ID
+  input and also works on an empty listing without a displayed ID. Existing rows require a literal `id`.
+- Seablast omits blank inputs and preserves whitespace in nonempty inputs. Protokronika trims and sends
+  every text input. Its Czech captions, temporary saving and deleting captions, and default placeholders
+  remain presentation differences. Audio upload is the remaining application workflow in the template.
+
+## Proposed enhancement: universal uploads
+
+This is a proposal only. The bundled admin does not act on `ADMIN_DROP_AUDIO_FIELDS`.
+Protokronika accepts several audio formats, inspects streams and converts supported non-MP3 audio
+to MP3. It uploads first and saves the returned URL through a second request.
+
+- **Configuration and UI.** Disable uploads by default. Configure a policy per table and column so
+  enabling `audios.url` cannot affect other URL fields. Offer a labeled file picker and drop zone on
+  permitted existing rows, with progress, failure feedback and a refresh after the reference is saved.
+- **Authorization.** Use a dedicated multipart POST endpoint with explicit `sb_json` CSRF validation.
+  Recheck role, table visibility, row access, column edit permission and upload policy on the server.
+  Block ordinary inline writes and row inserts from supplying unvalidated upload references.
+- **Validation.** Check PHP upload errors, uploaded-file origin, file count and byte limits first.
+  Combine extension allowlists, server-detected MIME types, file signatures and application validators
+  such as audio stream inspection. Treat browser file filters and submitted MIME types as hints only.
+- **Storage and recovery.** Let the application supply conversion and private storage handlers.
+  Generate storage names on the server. Save the validated reference server-side, clean up newly
+  staged files on failure and retain the previous file until the new reference is committed.
+- **Migration.** Keep the application override until its picker, conversion and storage rules work
+  through the proposed interface. Map each audio field explicitly and test rejected uploads, failed
+  saves and replacement before retiring the two-request integration.
+
 ## Downstream adoption and manual review
 
-After a Seablast release containing these changes, Protokronika should switch its existing `/api/table-row` mapping to the upstream class and retire its generic handlers. The upstream endpoint rejects invalid integers and unknown or read-only insert fields. Omitted fields use database defaults. The old downstream handler could substitute a default for a submitted invalid integer. Review clients that submit every input as an empty string.
+After a Seablast release containing these changes, review clients for the differences above before switching Protokronika's existing `/api/table-row` mapping to the upstream class and retiring its generic handlers.
 
 Retain the application's upload integration before retiring the template override. Use the upstream cell's `data-column` and `data-api` attributes to bind the audio picker only on permitted editable fields. Verify the app's audio categories, uploads and foreign-key delete behavior with its own grants. The user-count implementations already match and the existing downstream route can keep its model or explicitly map the upstream one. A new generic upload contract and the ownership of the items/users reporting schema remain application design decisions. There is no outstanding merge conflict in the shared editor or row API.
 
 ## Verification
+
+The following results describe the original reconciliation run.
 
 - PHPUnit 9.6.39 passed all 111 tests and 4,795 assertions with a workspace-local PHP session directory. Coverage includes real insert, delete, conflict, default and BIT update paths in the configured testing database, role inheritance and overrides, independent grants, rejection before DB access, and template controls. The database test creates a uniquely named table and drops it in `finally`.
 - The shipped template rendered on PHP 7.4 with Latte 2.11.7 and on PHP 8.3 with Latte 3.0.28. Tests covered read-only, nullable and editable Boolean fields, malicious stored text and column labels, normalized colors, CSP nonces and assets under a subdirectory.

@@ -14,6 +14,10 @@ use Webmozart\Assert\Assert;
 /** Default Poseidon endpoint for inserting and deleting rows of a permitted table. */
 class ApiTableRowUpdateModel extends GenericRestApiJsonModel
 {
+    /**
+     * Allow POST and DELETE before the parent reads the JSON body.
+     * Return false after setting HTTP 405 for a missing or unsupported method.
+     */
     protected function beforeInput(): bool
     {
         if (!in_array($this->superglobals->server['REQUEST_METHOD'] ?? null, ['POST', 'DELETE'], true)) {
@@ -23,6 +27,13 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         return true;
     }
 
+    /**
+     * Delete one row by its literal id, binding a nonzero decimal integer within PHP's integer range.
+     * Foreign keys may cascade the deletion or raise a constraint conflict handled by knowledge().
+     *
+     * @param string $table Authorized table name without the database prefix.
+     * @return stdClass HTTP 400 for an invalid ID, 404 for a missing row or 200 on success.
+     */
     private function deleteRow(string $table): stdClass
     {
         $id = $this->data->id ?? null;
@@ -40,12 +51,23 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
             ? self::response(404, 'Row not found.') : self::response(200, 'Row deleted.');
     }
 
+    /**
+     * Disable parent input diagnostics to keep submitted row values out of request dumps.
+     */
     protected function inputDiagnosticsEnabled(): bool
     {
         return false;
     }
 
-    /** @param string[] $editable */
+    /**
+     * Validate submitted fields against the edit grant and SHOW COLUMNS metadata before binding values.
+     * Omitted optional fields use database defaults. Explicit null requires a nullable, non-color field.
+     * Leave auto-increment and generated columns to the database and reject explicit values for them.
+     *
+     * @param string $table Authorized table name without the database prefix.
+     * @param string[] $editable Columns this role may supply for the selected table.
+     * @return stdClass Validation error or HTTP 200 with the last insert ID in the message.
+     */
     private function insertRow(string $table, array $editable): stdClass
     {
         $fields = get_object_vars($this->data);
@@ -128,6 +150,14 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         return self::response(200, 'Row inserted: ' . $pdo->lastInsertId());
     }
 
+    /**
+     * Preserve JSON and CSRF failures, then require role 1 or 2, table visibility and the operation grant.
+     * Dispatch POST to insertRow() and DELETE to deleteRow() for the table selected by query parameter t.
+     *
+     * @return stdClass API response with httpCode and rest.message, including 409 for integrity conflicts
+     *                  and 400 for SQL data exceptions.
+     * @throws PDOException For database failures outside SQLSTATE classes 22 and 23 during the write operation.
+     */
     public function knowledge(): stdClass
     {
         $result = parent::knowledge();
@@ -166,6 +196,10 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         }
     }
 
+    /**
+     * Quote one prefixed table or schema column name, doubling embedded backticks.
+     * Callers must check permissions separately and bind data values as statement parameters.
+     */
     private function quoteIdentifier(string $name): string
     {
         return '`' . str_replace('`', '``', $name) . '`';

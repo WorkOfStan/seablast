@@ -290,6 +290,8 @@ $SBConfig->setArrayArrayString(
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
 via `setArrayString()`. The default `/api/table-row` route serves roles 1 and 2.
 Each grant enables its corresponding control. Insertion also requires an editable column.
+The Insert button stays in the sticky `id` cell during horizontal scrolling. If `id` is editable
+or absent from the displayed columns, the button appears below the inputs. Existing rows still require `id`.
 When upgrading, review existing grants because they now enable writes without a separate route mapping.
 
 ```php
@@ -302,7 +304,8 @@ and an `sb_json` CSRF token. Use JSON and pass the table as `?t=table`.
 
 - **POST** accepts `csrfToken` and at least one editable column. Omit optional fields to use their
   database defaults. The insert form omits empty inputs. API clients can explicitly send an empty
-  string or SQL `NULL` for a compatible field. Configured colors must pass the same validation as inline edits.
+  string or SQL `NULL` for a compatible field. Omit auto-increment and generated columns.
+  Configured colors must pass the same validation as inline edits.
 - **DELETE** accepts `csrfToken` and a nonzero decimal integer `id` within PHP's integer range.
   The page asks for confirmation. Review foreign keys before granting this permission because
   the database applies cascading deletes. A missing row returns 404 and a constraint conflict returns 409.
@@ -330,7 +333,8 @@ column names for the selected admin table. Detection checks the SQL column types
 stored values are limited to `0`, `1`, or `NULL`.
 
 `AdminModel` sets this runtime metadata when a table is selected. The bundled template displays native
-checkboxes with read-only fields disabled and SQL `NULL` shown as indeterminate. Changing an editable
+checkboxes centered in their cells. The column heading names each checkbox. Read-only fields are
+disabled and SQL `NULL` appears as indeterminate. Changing an editable
 checkbox sends `"0"` or `"1"` through the inline update API. A failed save restores the previous state.
 Configured color fields retain their color editor.
 

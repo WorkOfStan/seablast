@@ -44,7 +44,10 @@ class AdminRowsTest extends TestCase
         $params = [
             'configuration' => $config, 'csrfToken' => 'token', 'menu' => [], 'content' => ['records'],
             'columns' => ['id', 'active', 'locked'], 'editable' => ['active'], 'conditionDetails' => [],
-            'table' => [['id' => 1, 'active' => "\x01", 'locked' => null]],
+            'table' => [
+                ['id' => 1, 'active' => "\x01", 'locked' => null],
+                ['id' => 2, 'active' => '0', 'locked' => '1'],
+            ],
         ];
         $engine = new Engine();
         $template = __DIR__ . '/../views/admin.latte';
@@ -53,16 +56,42 @@ class AdminRowsTest extends TestCase
                 $html = $engine->renderToString($template, $params + ['insertable' => $insert, 'deletable' => $delete]);
                 $this->assertSame(1, substr_count($html, 'seablast-bridge.js'));
                 $this->assertStringContainsString('/vendor/seablast/seablast/assets/scripts/admin.js?v=1', $html);
-                $this->assertSame($insert, strpos($html, 'class="add-row-button"') !== false);
+                $this->assertSame((int) $insert, substr_count($html, 'class="add-row-button"'));
+                $this->assertSame((int) $insert, preg_match(
+                    '~<tr class="add-row">\s*<td class="fixed-column">\s*<button type="button" class="add-row-button"~',
+                    $html
+                ));
                 $this->assertSame($delete, strpos($html, 'class="delete-row-button"') !== false);
-                $this->assertStringContainsString('aria-label="active" checked', $html);
-                $this->assertStringContainsString('aria-label="locked" data-null disabled', $html);
+                $this->assertSame(4, preg_match_all('~<label class="bool-toggle">\s*<input type="checkbox"~', $html));
+                $this->assertStringContainsString('aria-label="Active" checked', $html);
+                $this->assertStringContainsString('aria-label="Active">', $html);
+                $this->assertStringContainsString('aria-label="Locked" data-null disabled', $html);
+                $this->assertStringContainsString('aria-label="Locked" checked disabled', $html);
                 $this->assertSame(
                     $insert || $delete,
                     strpos($html, 'data-row-api="https://example.test/books/api/table-row?t=records"') !== false
                 );
             }
         }
+
+        $params['table'] = [];
+        $params['insertable'] = true;
+        $params['deletable'] = true;
+        foreach ([['id', 'active'], ['active']] as $columns) {
+            $params['columns'] = $columns;
+            $params['editable'] = $columns;
+            $html = $engine->renderToString($template, $params);
+            $this->assertSame(1, substr_count($html, 'class="add-row-button"'));
+            $this->assertStringContainsString(
+                '<td colspan="' . (count($columns) + 1) . '"><button type="button" class="add-row-button">',
+                $html
+            );
+            foreach ($columns as $column) {
+                $this->assertStringContainsString('type="text" data-column="' . $column . '"', $html);
+            }
+        }
+        $params['editable'] = [];
+        $this->assertStringNotContainsString('class="add-row-button"', $engine->renderToString($template, $params));
     }
 
     public function testRowOperations(): void
