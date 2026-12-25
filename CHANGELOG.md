@@ -27,6 +27,10 @@ feat(admin): Add native Poseidon Boolean controls
 
 - Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
 
+### Changed
+
+- Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
+
 ### Fixed
 
 - Open the inline editor on the editable cell when a user clicks a child element.

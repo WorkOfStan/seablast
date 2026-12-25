@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Seablast\Seablast\Admin\ApiTableRowUpdateModel;
 use Seablast\Seablast\SeablastConfiguration;
 use Seablast\Seablast\SeablastConstant;
 
@@ -88,6 +89,15 @@ return static function (SeablastConfiguration $SBConfig): void {
                 'code' => 't', // tablename GET parameter t is required
                 'model' => '\Seablast\Seablast\Admin\ApiTableUpdateModel',
                 'roleIds' => '1, 2', // only admins (not users)
+            ]
+        )
+        ->setArrayArrayString(
+            SeablastConstant::APP_MAPPING,
+            ApiTableRowUpdateModel::ROUTE,
+            [
+                'code' => 't',
+                'model' => ApiTableRowUpdateModel::class,
+                'roleIds' => '1, 2',
             ]
         )
         ->setArrayArrayString(

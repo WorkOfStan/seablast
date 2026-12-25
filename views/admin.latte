@@ -73,7 +73,7 @@
 
 <nav n:if="$menu">
     <ul class="menu">
-        {* todo fix this ,$link syntax - maybe from new Latte? *}
+        {* TODO fix this ,$link syntax - maybe from new Latte? *}
         <li n:foreach="$menu as $menuItem"><a href="{$menuItem['link']}">{$menuItem['label']}</a></li>
     </ul>
 </nav>
@@ -84,11 +84,11 @@
             <li n:foreach="$content as $dbTable"><a href="?t={$dbTable}">{$dbTable}</a></li>
         </ul>
     </aside>
-    {var $firstRow = reset($table)} {* obsolete? or indexing it would be enough instead of $columns? *}
+    {var $firstRow = reset($table)} {* TODO obsolete? or indexing it would be enough instead of $columns? *}
     <main n:if="!$columns">
         Vyber tabulku vlevo.
     </main>
-    <main n:if="$columns"> {* todo if it works, remove the same conditions below *}
+    <main n:if="$columns"> {* TODO if it works, remove the same conditions below *}
         <h1>Filters</h1>
         {* no need for input hidden t and order as only condition parameter is updated by JavaScript *}
         <div id="condition-container" data-columns="{=json_encode($columns)}">
@@ -108,17 +108,17 @@
         <br/><br/>
         <button type="button" id="update-conditions">Submit</button>
 
-        <h1 n:if="$columns">Content</h1>
+        <h1 n:if="$columns">Data</h1>
         {var $booleanFields = $configuration->exists('SB:ADMIN_BOOLEAN_FIELDS') ? $configuration->getArrayString('SB:ADMIN_BOOLEAN_FIELDS') : []}
         {var $colorFields = $configuration->exists('SB:ADMIN_COLOR_FIELDS') ? $configuration->getArrayString('SB:ADMIN_COLOR_FIELDS') : []}
-        {var $canInsert = !empty($rowApi) && !empty($insertable) && $editable}
-        {var $canDelete = !empty($rowApi) && !empty($deletable)}
+        {var $canInsert = !empty($insertable) && $editable}
+        {var $canDelete = !empty($deletable)}
         <div class="table-container">
             <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}{$rowApi}?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
                 <thead>
                     <tr>
                         {* todo show the activated asc/desc *}
-                        <th n:foreach="$columns as $index => $column" {if $column === "id"}class="fixed-column"{/if}>{$column|capitalize} &nbsp; <button data-order="d{$index}" class="table-order">&darr;</button> <button data-order="a{$index}" class="table-order">&uarr;</button>{if in_array($column, $editable)} (edit){/if}</th>
+                        <th n:foreach="$columns as $index => $column" {if $column === "id"}class="fixed-column"{/if}>{$column|capitalize} <button data-order="d{$index}" class="table-order">&darr;</button>&nbsp;<button data-order="a{$index}" class="table-order">&uarr;</button>{if in_array($column, $editable)} (edit){/if}</th>
                         <th n:if="$canDelete">Delete row</th>
                     </tr>
                 </thead>

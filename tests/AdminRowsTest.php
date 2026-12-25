@@ -31,7 +31,7 @@ class AdminRowsTest extends TestCase
         return $status;
     }
 
-    public function testControlsFollowMappingAndPermissions(): void
+    public function testControlsFollowPermissions(): void
     {
         $config = new SeablastConfiguration();
         $config->setInt(SeablastConstant::USER_ROLE_ID, 2)->setInt(SeablastConstant::SB_LOGGING_LEVEL, 0)
@@ -39,12 +39,6 @@ class AdminRowsTest extends TestCase
             ->setString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL, 'https://example.test/books')
             ->setArrayString(SeablastConstant::ADMIN_BOOLEAN_FIELDS, ['active', 'locked']);
         $model = new AdminModel($config, new Superglobals([], [], ['REQUEST_METHOD' => 'GET']));
-        $this->assertNull($model->knowledge()->rowApi);
-        $config->setArrayArrayString(SeablastConstant::APP_MAPPING, '/api/table-row', ['model' => 'SomeAppModel']);
-        $this->assertNull($model->knowledge()->rowApi);
-        $config->setArrayArrayString(SeablastConstant::APP_MAPPING, '/api/table-row', [
-            'model' => '\\' . ApiTableRowUpdateModel::class, 'roleIds' => '1, 2', 'code' => 't',
-        ]);
         $route = $model->knowledge()->rowApi;
         $this->assertSame('/api/table-row', $route);
         $config->setString(SeablastConstant::APP_SELECTED_TABLE, 'records');
@@ -84,6 +78,12 @@ class AdminRowsTest extends TestCase
         $defaults = require __DIR__ . '/../conf/default.conf.php';
         Assert::isCallable($defaults);
         $defaults($config);
+        $routes = $config->getArrayArrayString(SeablastConstant::APP_MAPPING);
+        $this->assertSame([
+            'code' => 't',
+            'model' => ApiTableRowUpdateModel::class,
+            'roleIds' => '1, 2',
+        ], $routes['/api/table-row']);
         $table = 'adminrows_' . bin2hex(random_bytes(6));
         $view = SeablastConstant::ADMIN_TABLE_VIEW . SeablastConstant::USER_ROLE_EDITOR;
         $edit = SeablastConstant::ADMIN_TABLE_EDIT . SeablastConstant::USER_ROLE_EDITOR;

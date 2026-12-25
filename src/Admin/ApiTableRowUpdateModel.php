@@ -11,7 +11,7 @@ use Seablast\Seablast\SeablastConstant;
 use stdClass;
 use Webmozart\Assert\Assert;
 
-/** Optional Poseidon endpoint for inserting and deleting rows of a permitted table. */
+/** Default Poseidon endpoint for inserting and deleting rows of a permitted table. */
 class ApiTableRowUpdateModel extends GenericRestApiJsonModel
 {
     public const ROUTE = '/api/table-row';

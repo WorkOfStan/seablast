@@ -199,7 +199,7 @@ an exception from independent application persistence.
 
 Preserve the [administration contract](README.md#administration): table and column
 checks together, role 1/2 inheritance, literal `id` row keys and updates, and
-permission-only insert/delete flags unless the application maps the optional row endpoint.
+grant-based insert/delete controls with the default `/api/table-row` route.
 Enforce table, operation, editable-column and CSRF checks in the row API. Keep color values and filter options safe in
 both Latte output and DOM construction; retain escaped invalid-value display.
 

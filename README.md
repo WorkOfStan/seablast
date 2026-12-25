@@ -288,20 +288,16 @@ $SBConfig->setArrayArrayString(
 <a id="syntax-3"></a>
 
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
-via `setArrayString()`. Existing applications can use the model's `insertable` and
-`deletable` flags independently. To enable the bundled row controls, map the optional
-endpoint in your application's configuration and grant each operation on the intended tables.
+via `setArrayString()`. The default `/api/table-row` route serves roles 1 and 2.
+Each grant enables its corresponding control. Insertion also requires an editable column.
+When upgrading, review existing grants because they now enable writes without a separate route mapping.
 
 ```php
-$SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/api/table-row', [
-    'model' => \Seablast\Seablast\Admin\ApiTableRowUpdateModel::class,
-    'roleIds' => '1, 2',
-    'code' => 't',
-])->addArrayString(SeablastConstant::ADMIN_TABLE_INSERT_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
+$SBConfig->addArrayString(SeablastConstant::ADMIN_TABLE_INSERT_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
+$SBConfig->addArrayString(SeablastConstant::ADMIN_TABLE_DELETE_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
 ```
 
-The bundled page shows controls when this path maps to the bundled model and the role has the
-corresponding permission. The endpoint requires table view access, the operation's table grant,
+The endpoint requires table view access, the operation's table grant,
 and an `sb_json` CSRF token. Use JSON and pass the table as `?t=table`.
 
 - **POST** accepts `csrfToken` and at least one editable column. Omit optional fields to use their

@@ -78,9 +78,6 @@ class AdminModel implements SeablastModelInterface
                 $this->configuration->setArrayString(SeablastConstant::ADMIN_BOOLEAN_FIELDS, $knowledge['booleanLike']);
             }
 
-            $routes = $this->configuration->exists(SeablastConstant::APP_MAPPING)
-                ? $this->configuration->getArrayArrayString(SeablastConstant::APP_MAPPING) : [];
-            $rowModel = $routes[ApiTableRowUpdateModel::ROUTE]['model'] ?? '';
             return (object) [
                     'menu' => [
                         //['label' => 'Content', 'link' => 'content'],
@@ -108,8 +105,8 @@ class AdminModel implements SeablastModelInterface
                     'table' => $table,
                     'deletable' => $deletable,
                     'insertable' => $insertable,
-                    'rowApi' => ltrim($rowModel, '\\') === ApiTableRowUpdateModel::class
-                        ? ApiTableRowUpdateModel::ROUTE : null,
+                    // The default row endpoint is shared by all tables. Grants determine which controls appear.
+                    'rowApi' => ApiTableRowUpdateModel::ROUTE,
             ];
         }
         // TODO return 405 instead
