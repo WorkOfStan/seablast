@@ -281,12 +281,12 @@ php blast.php phpstan-remove
 - For documentation-only edits, inspect the diff, check links/anchors, and run
   `git diff --check`. State exactly which checks ran and any blockers.
 
-| Affected contract                                              | Regression entry points in `tests/`                                                                           |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Bootstrap, cookies, sessions, CSRF, headers, errors, route IDs | `RequestContextHttpTest.php`                                                                                  |
-| Trust parsing                                                  | `SeablastRequestContextTest.php`, `SeablastRequestHostTest.php`                                               |
-| Header policy and templates                                    | `SecurityHeadersTest.php`, `TemplateSecurityTest.php`                                                         |
-| JSON input, reporting limits/concurrency                       | `GenericRestApiJsonModelTest.php`, `ApiErrorModelTest.php`, `ClientErrorRateLimiterTest.php`                  |
+| Affected contract                                              | Regression entry points in `tests/`                                                                                                              |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Bootstrap, cookies, sessions, CSRF, headers, errors, route IDs | `RequestContextHttpTest.php`                                                                                                                     |
+| Trust parsing                                                  | `SeablastRequestContextTest.php`, `SeablastRequestHostTest.php`                                                                                  |
+| Header policy and templates                                    | `SecurityHeadersTest.php`, `TemplateSecurityTest.php`                                                                                            |
+| JSON input, reporting limits/concurrency                       | `GenericRestApiJsonModelTest.php`, `ApiErrorModelTest.php`, `ClientErrorRateLimiterTest.php`                                                     |
 | Browser contracts and administration                           | `AdminRowsTest.php`, `AdminColorSecurityTest.php`; `admin-rows`, `admin-color`, `banner-manager`, `csrf-token`, `error-logger` `.test.cjs` files |
 
 ## Documentation Policy

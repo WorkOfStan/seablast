@@ -2,7 +2,6 @@
 /* global $, API_BASE, csrfToken */
 
 $(document).ready(function () {
-
   $(".table-order").click(function () {
     //get order + init element data-order => refresh page
     //incl. all conditions
@@ -21,7 +20,7 @@ $(document).ready(function () {
     let number = pair.slice(1);
 
     // Remove any existing entries for this number from the order array
-    orderArray = orderArray.filter(entry => entry.slice(1) !== number);
+    orderArray = orderArray.filter((entry) => entry.slice(1) !== number);
 
     // Add the new pair to the start of the array
     orderArray.unshift(pair);
@@ -33,36 +32,35 @@ $(document).ready(function () {
     window.location.href = url.origin + url.pathname + "?" + params.toString();
   });
 
-
   const conditionContainer = $("#condition-container"); // Container for conditions
 
   // Function to add a new condition
   function addCondition() {
-    const group = document.createElement('div');
-    group.className = 'condition-group';
-    const select = document.createElement('select');
-    select.className = 'condition-index';
-    select.name = 'condition-index';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = '-- Select Column --';
+    const group = document.createElement("div");
+    group.className = "condition-group";
+    const select = document.createElement("select");
+    select.className = "condition-index";
+    select.name = "condition-index";
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "-- Select Column --";
     select.appendChild(placeholder);
     const columns = JSON.parse(conditionContainer[0].dataset.columns);
     Object.entries(columns).forEach(([index, column]) => {
-      const option = document.createElement('option');
+      const option = document.createElement("option");
       option.value = index;
       option.textContent = column;
       select.appendChild(option);
     });
-    const input = document.createElement('input');
-    input.className = 'condition-rule';
-    input.name = 'condition-rule';
-    input.type = 'text';
-    input.placeholder = 'Condition';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'remove-condition';
-    button.textContent = 'Remove Condition';
+    const input = document.createElement("input");
+    input.className = "condition-rule";
+    input.name = "condition-rule";
+    input.type = "text";
+    input.placeholder = "Condition";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "remove-condition";
+    button.textContent = "Remove Condition";
     group.append(select, input, button);
     conditionContainer.append(group);
   }
@@ -125,15 +123,19 @@ $(document).ready(function () {
     }
   }
 
-  document.querySelectorAll(".bool-toggle__input[data-null]").forEach((input) => {
-    input.indeterminate = true;
-  });
+  document
+    .querySelectorAll(".bool-toggle__input[data-null]")
+    .forEach((input) => {
+      input.indeterminate = true;
+    });
   $("td[data-api] .bool-toggle__input").on("change", async function () {
     const checked = this.checked;
     this.disabled = true;
     try {
       const cell = this.closest("td");
-      await write(API_BASE + "/" + cell.dataset.api, "POST", { val: checked ? "1" : "0" });
+      await write(API_BASE + "/" + cell.dataset.api, "POST", {
+        val: checked ? "1" : "0",
+      });
       delete this.dataset.null;
     } catch (error) {
       this.checked = !checked;
@@ -164,7 +166,9 @@ $(document).ready(function () {
     if (!window.confirm("Delete this row?")) return;
     this.disabled = true;
     try {
-      await write(this.closest("table").dataset.rowApi, "DELETE", { id: this.dataset.id });
+      await write(this.closest("table").dataset.rowApi, "DELETE", {
+        id: this.dataset.id,
+      });
       this.closest("tr").remove();
     } catch (error) {
       this.disabled = false;

@@ -13,7 +13,9 @@ const checkbox = {
   checked: false,
   dataset: { null: "" },
   hasAttribute: () => Object.hasOwn(checkbox.dataset, "null"),
-  closest: () => ({ dataset: { api: "api/poseidon/?t=records&key=active&id=1" } }),
+  closest: () => ({
+    dataset: { api: "api/poseidon/?t=records&key=active&id=1" },
+  }),
 };
 const document = {
   querySelectorAll: () => [checkbox],
@@ -34,11 +36,17 @@ const context = {
   }),
   async fetch(url, options) {
     calls.push({ url, options, body: JSON.parse(options.body) });
-    return { ok: success, json: async () => ({ message: "Constraint conflict" }) };
+    return {
+      ok: success,
+      json: async () => ({ message: "Constraint conflict" }),
+    };
   },
 };
 const scripts = path.join(__dirname, "../assets/scripts");
-vm.runInNewContext(fs.readFileSync(path.join(scripts, "admin.js"), "utf8"), context);
+vm.runInNewContext(
+  fs.readFileSync(path.join(scripts, "admin.js"), "utf8"),
+  context,
+);
 
 async function main() {
   assert.equal(checkbox.indeterminate, true);
@@ -70,12 +78,22 @@ async function main() {
   };
   let removed = false;
   const button = {
-    closest: (name) => name === "table" ? table : { remove() { removed = true; } },
+    closest: (name) =>
+      name === "table"
+        ? table
+        : {
+            remove() {
+              removed = true;
+            },
+          },
     dataset: { id: "9007199254740993" },
   };
   await handlers.get(".add-row-button").call(button);
   assert.equal(reloads, 1);
-  assert.deepEqual(calls.at(-1).body, { name: "Sample row", csrfToken: "test-token" });
+  assert.deepEqual(calls.at(-1).body, {
+    name: "Sample row",
+    csrfToken: "test-token",
+  });
   const remove = handlers.get(".delete-row-button");
   const before = calls.length;
   await remove.call(button);
@@ -93,7 +111,10 @@ async function main() {
   assert.equal(last.options.mode, "same-origin");
   assert.equal(last.options.redirect, "error");
   assert.equal(last.options.headers["Content-Type"], "application/json");
-  assert.deepEqual(last.body, { id: "9007199254740993", csrfToken: "test-token" });
+  assert.deepEqual(last.body, {
+    id: "9007199254740993",
+    csrfToken: "test-token",
+  });
   assert.equal(removed, true);
   assert.deepEqual(alerts, ["Constraint conflict", "Constraint conflict"]);
 
@@ -106,11 +127,18 @@ async function main() {
     BannerManager: class {},
     Overlay: class {
       applyColorFields() {}
-      create(cell) { editedCell = cell; }
+      create(cell) {
+        editedCell = cell;
+      }
     },
     $(value) {
       if (typeof value === "function") return value();
-      if (value === "body") return { on(event, selector, handler) { openEditor = handler; } };
+      if (value === "body")
+        return {
+          on(event, selector, handler) {
+            openEditor = handler;
+          },
+        };
       return value;
     },
   });

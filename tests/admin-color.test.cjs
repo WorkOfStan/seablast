@@ -65,7 +65,10 @@ const columns = execFileSync(process.env.PHP_BINARY || "php", ["-r", php], {
   encoding: "utf8",
   env: { ...process.env, XDEBUG_MODE: "off" },
 });
-const admin = fs.readFileSync(path.join(root, "assets/scripts/admin.js"), "utf8");
+const admin = fs.readFileSync(
+  path.join(root, "assets/scripts/admin.js"),
+  "utf8",
+);
 const start = admin.indexOf("function addCondition()");
 const end = admin.indexOf("// Function to remove a condition", start);
 assert.ok(start > 0 && end > start);
