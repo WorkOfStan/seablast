@@ -111,10 +111,11 @@
         <h1 n:if="$columns">Data</h1>
         {var $booleanFields = $configuration->exists('SB:ADMIN_BOOLEAN_FIELDS') ? $configuration->getArrayString('SB:ADMIN_BOOLEAN_FIELDS') : []}
         {var $colorFields = $configuration->exists('SB:ADMIN_COLOR_FIELDS') ? $configuration->getArrayString('SB:ADMIN_COLOR_FIELDS') : []}
+        {* The default row endpoint is shared by all tables. Grants determine which controls appear. *}
         {var $canInsert = !empty($insertable) && $editable}
         {var $canDelete = !empty($deletable)}
         <div class="table-container">
-            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}{$rowApi}?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
+            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
                 <thead>
                     <tr>
                         {* todo show the activated asc/desc *}

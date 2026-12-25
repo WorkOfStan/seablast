@@ -39,13 +39,12 @@ class AdminRowsTest extends TestCase
             ->setString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL, 'https://example.test/books')
             ->setArrayString(SeablastConstant::ADMIN_BOOLEAN_FIELDS, ['active', 'locked']);
         $model = new AdminModel($config, new Superglobals([], [], ['REQUEST_METHOD' => 'GET']));
-        $route = $model->knowledge()->rowApi;
-        $this->assertSame('/api/table-row', $route);
+        $this->assertFalse(property_exists($model->knowledge(), 'rowApi'));
         $config->setString(SeablastConstant::APP_SELECTED_TABLE, 'records');
         $params = [
             'configuration' => $config, 'csrfToken' => 'token', 'menu' => [], 'content' => ['records'],
             'columns' => ['id', 'active', 'locked'], 'editable' => ['active'], 'conditionDetails' => [],
-            'table' => [['id' => 1, 'active' => "\x01", 'locked' => null]], 'rowApi' => $route,
+            'table' => [['id' => 1, 'active' => "\x01", 'locked' => null]],
         ];
         $engine = new Engine();
         $template = __DIR__ . '/../views/admin.latte';
@@ -81,7 +80,7 @@ class AdminRowsTest extends TestCase
         $routes = $config->getArrayArrayString(SeablastConstant::APP_MAPPING);
         $this->assertSame([
             'code' => 't',
-            'model' => ApiTableRowUpdateModel::class,
+            'model' => '\Seablast\Seablast\Admin\ApiTableRowUpdateModel',
             'roleIds' => '1, 2',
         ], $routes['/api/table-row']);
         $table = 'adminrows_' . bin2hex(random_bytes(6));

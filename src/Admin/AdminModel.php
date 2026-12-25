@@ -105,8 +105,6 @@ class AdminModel implements SeablastModelInterface
                     'table' => $table,
                     'deletable' => $deletable,
                     'insertable' => $insertable,
-                    // The default row endpoint is shared by all tables. Grants determine which controls appear.
-                    'rowApi' => ApiTableRowUpdateModel::ROUTE,
             ];
         }
         // TODO return 405 instead

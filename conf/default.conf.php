@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use Seablast\Seablast\Admin\ApiTableRowUpdateModel;
 use Seablast\Seablast\SeablastConfiguration;
 use Seablast\Seablast\SeablastConstant;
 
@@ -93,10 +92,10 @@ return static function (SeablastConfiguration $SBConfig): void {
         )
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
-            ApiTableRowUpdateModel::ROUTE,
+            '/api/table-row',
             [
                 'code' => 't',
-                'model' => ApiTableRowUpdateModel::class,
+                'model' => '\Seablast\Seablast\Admin\ApiTableRowUpdateModel',
                 'roleIds' => '1, 2',
             ]
         )

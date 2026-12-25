@@ -14,8 +14,6 @@ use Webmozart\Assert\Assert;
 /** Default Poseidon endpoint for inserting and deleting rows of a permitted table. */
 class ApiTableRowUpdateModel extends GenericRestApiJsonModel
 {
-    public const ROUTE = '/api/table-row';
-
     protected function beforeInput(): bool
     {
         if (!in_array($this->superglobals->server['REQUEST_METHOD'] ?? null, ['POST', 'DELETE'], true)) {
