@@ -168,8 +168,11 @@ class AdminRowsTest extends TestCase
             $config->setInt(SeablastConstant::USER_ROLE_ID, 3);
             $this->assertSame(403, $this->request($config, $table, 'DELETE', ['id' => $row['id']]));
             $config->setInt(SeablastConstant::USER_ROLE_ID, 1);
-            $config->setArrayArrayString(SeablastConstant::ADMIN_TABLE_EDIT . SeablastConstant::USER_ROLE_ADMIN,
-                $table, ['order']);
+            $config->setArrayArrayString(
+                SeablastConstant::ADMIN_TABLE_EDIT . SeablastConstant::USER_ROLE_ADMIN,
+                $table,
+                ['order']
+            );
             $this->assertSame(403, $this->request($config, $table, 'POST', ['color' => '#010203']));
             foreach ([false, 0, '1x', [], '999999999999999999999999999'] as $badId) {
                 $this->assertSame(400, $this->request($config, $table, 'DELETE', ['id' => $badId]));
