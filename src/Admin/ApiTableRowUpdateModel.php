@@ -52,6 +52,25 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
     }
 
     /**
+     * Check the SHOW COLUMNS row before reading its fields. A null Default is valid metadata.
+     *
+     * @param mixed $column
+     * @phpstan-assert-if-true array{Field: mixed, Type: mixed, Null: mixed, Default: mixed, Extra: mixed} $column
+     */
+    private function hasColumnMetadata($column): bool
+    {
+        if (!is_array($column)) {
+            return false;
+        }
+        foreach (['Field', 'Type', 'Null', 'Default', 'Extra'] as $requiredKey) {
+            if (!array_key_exists($requiredKey, $column)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Disable parent input diagnostics to keep submitted row values out of request dumps.
      */
     protected function inputDiagnosticsEnabled(): bool
@@ -86,10 +105,8 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         $names = [];
         $values = [];
         while ($column = $columns->fetch(PDO::FETCH_ASSOC)) {
-            foreach (['Field', 'Type', 'Null', 'Default', 'Extra'] as $requiredKey) {
-                if (!array_key_exists($requiredKey, $column)) {
-                    return self::response(500, 'Incomplete column metadata.');
-                }
+            if (!$this->hasColumnMetadata($column)) {
+                return self::response(500, 'Incomplete column metadata.');
             }
             $name = $column['Field'];
             Assert::string($name);
