@@ -19,6 +19,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.24] - TBD
+
+feat(admin): Add native Poseidon Boolean controls
+
+### Added
+
+- Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
+
+### Changed
+
+- Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
+- Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
+- Document Poseidon row validation and the proposed upload extension in the reconciliation audit.
+- Clarify how administrators can override inherited read-only and editable column lists independently.
+
+### Fixed
+
+- Open the inline editor on the editable cell when a user clicks a child element.
+- Resolve table and column grants independently when only one list exists for a role.
+- Let insert inputs fit their columns so short fields leave more space for long text.
+
 ## [0.2.23] - 2026-12-17
 
 feat: Make admin table row limit configurable
@@ -670,7 +691,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...HEAD?w=1
+[0.2.23]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...v0.2.23?w=1
 [0.2.22]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...v0.2.22?w=1
 [0.2.21]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...v0.2.21?w=1
 [0.2.20]: https://github.com/WorkOfStan/seablast/compare/v0.2.19...v0.2.20?w=1

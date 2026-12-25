@@ -221,7 +221,15 @@ Seablast provides an administration page at `/poseidon` by default. Use it to br
 
 By default, the page is available to administrators (role ID `1`) and editors (role ID `2`), using the same role IDs as Seablast Auth. Your application controls which tables each role can access and which columns it can view or edit. The configuration is declarative and role-driven.
 
-Administrators inherit the editor’s table permissions and column lists. To give administrators access to additional tables, grant those separately. To change which columns administrators can view or edit on a table, supply the complete list for that permission. An administrator’s list replaces the editor’s list for the same table and permission. <!-- TODO investigate whether it is a bug or a feature -->
+Administrators inherit all editor table grants and can receive additional table grants.
+For each table, Poseidon resolves the read-only (`VIEW`) and editable (`EDIT`) column lists independently.
+Omit an administrator list to inherit the editor’s list. Supply a list to **replace the entire inherited
+list** for that table and permission. An empty list (`[]`) clears that permission’s column list.
+
+This replacement is intentional. It lets the two roles treat the same column differently.
+For example, if editors have `VIEW = [id, published]` and `EDIT = [title]`, administrators can have
+`VIEW = [id]` and `EDIT = [title, published]`. Override both lists when moving a column between them
+so it appears only once. Include `title` in the administrator’s `EDIT` list to keep it editable.
 
 #### Admin Table Configuration
 
@@ -288,9 +296,27 @@ $SBConfig->setArrayArrayString(
 <a id="syntax-3"></a>
 
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
-via `setArrayString()`. They expose permission flags; the bundled UI/API does not
-implement insert/delete workflows <!-- TODO update admin pages -->. Custom implementations must enforce permissions,
-require appropriate edit rights for inserts, and review cascading deletes.
+via `setArrayString()`. The default `/api/table-row` route serves roles 1 and 2.
+Each grant enables its corresponding control. Insertion also requires an editable column.
+The Insert button stays in the sticky `id` cell during horizontal scrolling. If `id` is editable
+or absent from the displayed columns, the button appears below the inputs. Existing rows still require `id`.
+When upgrading, review existing grants because they now enable writes without a separate route mapping.
+
+```php
+$SBConfig->addArrayString(SeablastConstant::ADMIN_TABLE_INSERT_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
+$SBConfig->addArrayString(SeablastConstant::ADMIN_TABLE_DELETE_ROW . SeablastConstant::USER_ROLE_EDITOR, ['new_table']);
+```
+
+The endpoint requires table view access, the operation's table grant,
+and an `sb_json` CSRF token. Use JSON and pass the table as `?t=table`.
+
+- **POST** accepts `csrfToken` and at least one editable column. Omit optional fields to use their
+  database defaults. The insert form omits empty inputs. API clients can explicitly send an empty
+  string or SQL `NULL` for a compatible field. Omit auto-increment and generated columns.
+  Configured colors must pass the same validation as inline edits.
+- **DELETE** accepts `csrfToken` and a nonzero decimal integer `id` within PHP's integer range.
+  The page asks for confirmation. Review foreign keys before granting this permission because
+  the database applies cascading deletes. A missing row returns 404 and a constraint conflict returns 409.
 
 The selected table is `?t=table`; filters repeat `condition[]=columnIndex|value`,
 ordering uses `order=a0,d2`, and results are capped at 250 rows by default without
@@ -314,9 +340,11 @@ composite primary keys are unsupported. Override opinionated menu links such as
 column names for the selected admin table. Detection checks the SQL column types and verifies that
 stored values are limited to `0`, `1`, or `NULL`.
 
-This is runtime metadata for application code and custom templates. Do not configure it manually:
-`AdminModel` overwrites it with the detection result when a table is selected. The bundled admin
-template currently does not consume this metadata or automatically render checkboxes.
+`AdminModel` sets this runtime metadata when a table is selected. The bundled template displays native
+checkboxes centered in their cells. The column heading names each checkbox. Read-only fields are
+disabled and SQL `NULL` appears as indeterminate. Changing an editable
+checkbox sends `"0"` or `"1"` through the inline update API. A failed save restores the previous state.
+Configured color fields retain their color editor.
 
 #### Color editor for selected fields
 

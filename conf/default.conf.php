@@ -92,6 +92,15 @@ return static function (SeablastConfiguration $SBConfig): void {
         )
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
+            '/api/table-row',
+            [
+                'code' => 't',
+                'model' => '\Seablast\Seablast\Admin\ApiTableRowUpdateModel',
+                'roleIds' => '1, 2',
+            ]
+        )
+        ->setArrayArrayString(
+            SeablastConstant::APP_MAPPING,
             '/poseidon', // page slug, i.e. URL representation
             [
                 'template' => 'admin', // template used by the View component  //TODO update admin.latte
