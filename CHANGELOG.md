@@ -27,19 +27,20 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
 - Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
 - Add opt-in Poseidon file uploads with per-column application handlers, conflict checks and in-place updates.
+- Include the exception source file and line in admin upload error logs.
+- Log fixed reasons for upload size, validation, processing and database failures without exposing exception messages.
 
 ### Changed
 
 - Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
 - Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
-- Clarify how administrators can override inherited read-only and editable column lists independently.
+- docs: Clarify how administrators can override inherited read-only and editable column lists independently.
 
 ### Fixed
 
 - Open the inline editor on the editable cell when a user clicks a child element.
 - Resolve table and column grants independently when only one list exists for a role.
 - Let insert inputs fit their columns so short fields leave more space for long text.
-- Move the Poseidon upload test handler to its PSR-4 path so Composer can autoload it without warnings.
 
 ### Security
 

@@ -23,6 +23,8 @@ final class ApiTableUploadModel implements SeablastModelInterface
 {
     /** @var SeablastConfiguration */
     private $configuration;
+    /** @var string Fixed diagnostic text only. Never include request values or exception messages. */
+    private $failureReason = 'Upload setup failed.';
     /** @var Superglobals */
     private $superglobals;
 
@@ -38,9 +40,16 @@ final class ApiTableUploadModel implements SeablastModelInterface
         try {
             return $this->upload();
         } catch (InvalidUploadException $error) {
+            Debugger::log('Admin upload rejected: invalid or unsupported content.', ILogger::WARNING);
             return GenericRestApiJsonModel::response(422, 'The file content is invalid or unsupported.');
         } catch (Throwable $error) {
-            Debugger::log('Admin upload failed (' . get_class($error) . ').', ILogger::ERROR);
+            Debugger::log(sprintf(
+                'Admin upload failed (%s at %s:%d). %s',
+                get_class($error),
+                basename($error->getFile()),
+                $error->getLine(),
+                $this->failureReason
+            ), ILogger::ERROR);
             return GenericRestApiJsonModel::response(500, 'Could not save the upload. Refresh before retrying.');
         }
     }
@@ -58,6 +67,7 @@ final class ApiTableUploadModel implements SeablastModelInterface
         int $id,
         ?string $expected
     ): stdClass {
+        $this->failureReason = 'Database or target row check failed.';
         $pdo = $this->configuration->pdo();
         $physical = $this->configuration->dbmsTablePrefix() . $table;
         $engine = $pdo->prepareStrict(
@@ -82,12 +92,15 @@ final class ApiTableUploadModel implements SeablastModelInterface
             return GenericRestApiJsonModel::response(409, 'The cell has changed. Refresh before retrying.');
         }
 
+        $this->failureReason = 'Application file processing or storage failed.';
         $value = $handler->store($path, $name);
+        $this->failureReason = 'Invalid file reference returned by the upload handler.';
         $discard = true;
         try {
             if ($value === '' || $value === $expected || preg_match('/[\x00-\x1f\x7f]/u', $value) !== 0) {
                 throw new RuntimeException('Expected a new printable file reference.');
             }
+            $this->failureReason = 'Database update failed.';
             if (!$pdo->beginTransaction()) {
                 throw new RuntimeException('Cannot start upload transaction.');
             }
@@ -102,12 +115,14 @@ final class ApiTableUploadModel implements SeablastModelInterface
             if ($write->rowCount() !== 1) {
                 return GenericRestApiJsonModel::response(409, 'The cell has changed. Refresh before retrying.');
             }
+            $this->failureReason = 'Stored file reference verification failed.';
             $read->execute();
             $saved = $read->fetchColumn();
             if ($saved !== $value) {
                 throw new RuntimeException('The stored reference did not round-trip.');
             }
             $discard = false;
+            $this->failureReason = 'Database commit could not be confirmed.';
             if (!$pdo->commit()) {
                 throw new RuntimeException('Upload commit failed.');
             }
@@ -117,7 +132,12 @@ final class ApiTableUploadModel implements SeablastModelInterface
                 $this->rollbackIfActive($pdo);
             } finally {
                 if ($discard && $value !== $expected) {
-                    $handler->discard($value);
+                    try {
+                        $handler->discard($value);
+                    } catch (Throwable $cleanupError) {
+                        $this->failureReason = 'Cleanup of the new file failed.';
+                        throw $cleanupError;
+                    }
                 }
             }
         }
@@ -151,6 +171,7 @@ final class ApiTableUploadModel implements SeablastModelInterface
             return GenericRestApiJsonModel::response(415, 'Expected multipart form data.');
         }
         if (!$post && !$_FILES && !empty($server['CONTENT_LENGTH'])) {
+            Debugger::log('Admin upload rejected: empty or oversized multipart body.', ILogger::WARNING);
             return GenericRestApiJsonModel::response(413, 'Empty or oversized upload. Check the server size limit.');
         }
         $token = $post['csrfToken'] ?? null;
@@ -193,7 +214,11 @@ final class ApiTableUploadModel implements SeablastModelInterface
             return GenericRestApiJsonModel::response(400, 'Select one file.');
         }
         if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+            Debugger::log('Admin upload rejected: file exceeds PHP or form size limit.', ILogger::WARNING);
             return GenericRestApiJsonModel::response(413, 'File too large.');
+        }
+        if (in_array($file['error'], [UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE], true)) {
+            Debugger::log('Admin upload failed: temporary file storage failed.', ILogger::ERROR);
         }
         $path = $file['tmp_name'] ?? null;
         $name = $file['name'] ?? null;
@@ -209,6 +234,7 @@ final class ApiTableUploadModel implements SeablastModelInterface
         }
         $handler = new $class($this->configuration);
         if ($bytes > $handler->maxBytes()) {
+            Debugger::log('Admin upload rejected: file exceeds field size limit.', ILogger::WARNING);
             return GenericRestApiJsonModel::response(413, 'File too large for this field.');
         }
         return $this->persist($handler, $path, $name, $table, $field, (int) $id, $expected);

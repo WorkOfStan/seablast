@@ -123,6 +123,16 @@ final class AdminUploadTest extends TestCase
             $this->upload(409, 'valid', [], null, 'stale.txt');
             $this->assertFalse(is_file($dir . '/discarded'));
             $this->upload(500, 'duplicate');
+            $warnings = file_get_contents($dir . '/warning.log');
+            $errors = file_get_contents($dir . '/error.log');
+            Assert::string($warnings);
+            Assert::string($errors);
+            $this->assertStringContainsString('file exceeds field size limit', $warnings);
+            $this->assertStringContainsString('invalid or unsupported content', $warnings);
+            $this->assertStringContainsString('Application file processing or storage failed.', $errors);
+            $this->assertStringContainsString('Database update failed.', $errors);
+            $this->assertStringNotContainsString('private processor details', $errors);
+            $this->assertStringNotContainsString('taken.txt', $errors);
             $this->assertSame("taken.txt\n", file_get_contents($dir . '/discarded'));
 
             $this->request(403, '/api/poseidon', [], $this->jsonBody(['val' => 'fake']));
