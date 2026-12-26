@@ -27,6 +27,7 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
 - Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
 - Add opt-in Poseidon file uploads with per-column application handlers, conflict checks and in-place updates.
+- Support optional application cleanup after a confirmed Poseidon upload commit.
 - Include the exception source file and line in admin upload error logs.
 - Log fixed reasons for upload size, validation, processing and database failures without exposing exception messages.
 

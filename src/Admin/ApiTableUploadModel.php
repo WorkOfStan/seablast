@@ -126,6 +126,13 @@ final class ApiTableUploadModel implements SeablastModelInterface
             if (!$pdo->commit()) {
                 throw new RuntimeException('Upload commit failed.');
             }
+            if ($handler instanceof AdminUploadCommitHandlerInterface) {
+                try {
+                    $handler->afterCommit($expected, $value);
+                } catch (Throwable $error) {
+                    Debugger::log('Admin upload post-commit cleanup failed.', ILogger::WARNING);
+                }
+            }
             return (object) ['httpCode' => 200, 'rest' => (object) ['value' => $saved]];
         } finally {
             try {

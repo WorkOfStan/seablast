@@ -244,6 +244,8 @@ Audit any application-specific writes that could bypass the upload policy.
 - Seablast conditionally updates the matching row in a short InnoDB transaction and verifies the exact
   value before commit. A stale value gives 409. On definite failure `discard()` must remove only that
   attempt's new file. Seablast keeps prior files, including on replacement and row deletion.
+  Applications opting into AdminUploadCommitHandlerInterface must verify storage boundaries and
+  remaining references before retiring prior files. Row deletion does not invoke this callback.
   An interrupted request, cleanup error or uncertain commit can leave an orphan. Reconcile private
   storage against committed references after a grace period longer than any active upload. Never
   delete a potentially committed or shared file based only on a failed response.

@@ -152,6 +152,8 @@ final class AdminUploadTest extends TestCase
                 ->fetchColumn());
             $this->assertSame("taken.txt\nloser.txt\n", file_get_contents($dir . '/discarded'));
 
+            $this->assertSame("old.txt server-name.txt\n", file_get_contents($dir . '/committed'));
+
             if (PHP_INT_SIZE >= 8) {
                 // Adjacent integers above 2^53 can compare equal after conversion to a double.
                 $pdo->queryStrict("INSERT INTO `$physical` (id, path, name) VALUES"

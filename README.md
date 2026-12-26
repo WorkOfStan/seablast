@@ -387,6 +387,10 @@ $SBConfig->setString('App:attachmentDir', '/srv/example/private')
 ```
 
 Implement [AdminUploadHandlerInterface](src/Admin/AdminUploadHandlerInterface.php) in your application.
+For optional cleanup implement [AdminUploadCommitHandlerInterface](src/Admin/AdminUploadCommitHandlerInterface.php).
+Seablast calls `afterCommit(?string $previous, string $saved)` on the same handler after a confirmed commit.
+Exceptions produce a warning and the successful response still contains the saved value.
+
 The constructor and `accept()` run when rendering the page. The endpoint creates a new instance for
 each upload. This example accepts small UTF-8 notes and generates a new name for each one.
 
