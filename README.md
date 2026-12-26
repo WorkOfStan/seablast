@@ -374,8 +374,10 @@ and `EDIT` separately. Poseidon grants apply to **every row** of the table. Use 
 endpoint for owner-specific permissions. See [upload security and recovery](SECURITY.md#admin-cell-uploads).
 
 For example, to allow private text attachments on `articles.attachment`, set the following in the
-application configuration. The directory must already exist outside the web root and be writable
-only by the application. Each call replaces the entire upload map for that table.
+application configuration. Each call to `setArrayArrayString()` replaces the entire upload map for
+that table. This example expects an existing directory writable by the application. Prefer a
+directory outside the web root. If you store files inside it, follow the
+[private storage safeguards](SECURITY.md#admin-cell-uploads).
 
 ```php
 $SBConfig->setString('App:attachmentDir', '/srv/example/private')
@@ -459,9 +461,13 @@ reject client-supplied upload references. Leave these fields out of color and Bo
 
 The bundled UI sends a same-origin multipart `POST /api/table-upload?t=articles&key=attachment&id=42`
 with `file`, `csrfToken` and `expected` (the displayed reference encoded as a JSON string or literal
-`null`). Only the server updates the row. On HTTP 200 the UI displays the returned `value` without
-reloading. Refresh on 409 or an uncertain result. Custom admin templates must adopt the upload
-markup and script in [admin.latte](views/admin.latte). Without a mapping, ordinary fields are unchanged.
+`null`). Only the server updates the row. Custom admin templates must adopt the upload markup and
+script in [admin.latte](views/admin.latte). Without a mapping, ordinary fields are unchanged.
+
+The page stays open after an upload. On success, the cell displays the saved filename. If the upload
+fails or the browser cannot confirm the result, the cell shows an error beside the previous value.
+After a conflict (HTTP 409) or an unconfirmed upload, **refresh the page manually** to check the
+current database value before retrying. The server may have saved the file before the connection dropped.
 
 ## Authentication and authorisation
 

@@ -231,6 +231,10 @@ Audit any application-specific writes that could bypass the upload policy.
 - PHP parses multipart bodies before the model runs. Bound request size, concurrency, time and
   temporary storage at the proxy, web server and PHP layers. Allow multipart overhead in
   `post_max_size`. The endpoint checks upload status, origin, nonzero actual size and `maxBytes()`.
+- Prefer storage outside the web root. For storage inside the web root, block direct HTTP access
+  and script execution in the upload directory. If you rely on Apache `.htaccess`, verify that the
+  server honors the rules and that a direct request for a known test file returns 403 or 404.
+  In either location, restrict filesystem write access to trusted processes.
 - Treat filenames, browser MIME types and `accept()` as untrusted hints. The handler must validate
   actual content, bound processor time, memory and output, and avoid shell interpolation. Use fresh,
   exclusive names in private storage. Serve through authorized download routes with safe content headers.
