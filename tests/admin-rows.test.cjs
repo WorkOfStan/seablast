@@ -70,7 +70,9 @@ async function main() {
   assert.equal(calls.at(-1).body.val, "0");
 
   const table = {
-    dataset: { rowApi: "https://example.test/books/api/sb/table-row?t=records" },
+    dataset: {
+      rowApi: "https://example.test/books/api/sb/table-row?t=records",
+    },
     querySelectorAll: () => [
       { dataset: { column: "name" }, value: "Sample row" },
       { dataset: { column: "order" }, value: "" },
