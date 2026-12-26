@@ -31,7 +31,8 @@ const cell = {
   querySelector: (selector) => selectors[selector],
   dataset: {
     expected: '"old.txt"',
-    uploadApi: "https://example.test/books/api/table-upload?t=docs&key=file&id=9007199254740993",
+    uploadApi:
+      "https://example.test/books/api/table-upload?t=docs&key=file&id=9007199254740993",
   },
 };
 cell.classList.remove = cell.classList.delete;
@@ -51,7 +52,10 @@ const context = {
   },
 };
 vm.runInNewContext(
-  fs.readFileSync(path.join(__dirname, "../assets/scripts/admin-upload.js"), "utf8"),
+  fs.readFileSync(
+    path.join(__dirname, "../assets/scripts/admin-upload.js"),
+    "utf8",
+  ),
   context,
 );
 

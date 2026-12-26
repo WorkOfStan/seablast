@@ -68,7 +68,8 @@ for (const cell of document.querySelectorAll("td[data-upload-api]")) {
     if (!picker.disabled) cell.classList.add("is-dragover");
   });
   cell.addEventListener("dragleave", (event) => {
-    if (!cell.contains(event.relatedTarget)) cell.classList.remove("is-dragover");
+    if (!cell.contains(event.relatedTarget))
+      cell.classList.remove("is-dragover");
   });
   cell.addEventListener("drop", (event) => {
     event.preventDefault();
