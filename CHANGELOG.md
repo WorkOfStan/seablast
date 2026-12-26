@@ -39,6 +39,11 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - Open the inline editor on the editable cell when a user clicks a child element.
 - Resolve table and column grants independently when only one list exists for a role.
 - Let insert inputs fit their columns so short fields leave more space for long text.
+- Move the Poseidon upload test handler to its PSR-4 path so Composer can autoload it without warnings.
+
+### Security
+
+- Allow Phinx dependency resolution on PHP 7.4 for `PKSA-wnqp-rjrq-sm8c` until a patched CakePHP 4 release is available.
 
 ## [0.2.23] - 2026-12-17
 
