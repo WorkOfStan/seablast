@@ -189,15 +189,25 @@ final class AdminUploadTest extends TestCase
             $body .= "--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"client.txt\"\r\n"
                 . "Content-Type: text/plain\r\n\r\n$contents\r\n";
         }
-        return $this->request($status, '/api/table-upload', $params, $body . "--$boundary--\r\n",
-            'multipart/form-data; boundary=' . $boundary);
+        return $this->request(
+            $status,
+            '/api/table-upload',
+            $params,
+            $body . "--$boundary--\r\n",
+            'multipart/form-data; boundary=' . $boundary
+        );
     }
 
     private function waitForServer(): void
     {
         for ($i = 0; $i < 100; $i++) {
-            $socket = stream_socket_client('tcp://' . $this->address, $code, $error, 0,
-                STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT);
+            $socket = stream_socket_client(
+                'tcp://' . $this->address,
+                $code,
+                $error,
+                0,
+                STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT
+            );
             Assert::resource($socket);
             $read = [];
             $write = [$socket];
