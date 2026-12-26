@@ -34,7 +34,7 @@ async function main() {
   ]);
   assert.deepEqual(tokens, ["issued-token", "issued-token"]);
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].url, "https://example.test/app/api/csrf");
+  assert.equal(requests[0].url, "https://example.test/app/api/sb/csrf");
   assert.equal(requests[0].options.credentials, "same-origin");
   assert.equal(requests[0].options.mode, "same-origin");
   assert.equal(requests[0].options.redirect, "error");

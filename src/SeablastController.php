@@ -490,7 +490,7 @@ class SeablastController
         // --> model & params & view type (html, json)
         //
         // TODO fix: if deployed standalone, ends with exception `No array string for the property SB:APP_MAPPING`. OK?
-        // TODO ... there's /error and /api/error so it should not fail, anymore
+        // TODO ... there's /error and /api/sb/error so it should not fail, anymore
         $mapping = $this->configuration->getArrayArrayString(SeablastConstant::APP_MAPPING);
         if (!isset($mapping[$this->uriPath])) {
             Debugger::barDump(

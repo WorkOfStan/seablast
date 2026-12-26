@@ -3,7 +3,7 @@
 /* global $ */
 
 /**
- * Module for invoking /api/error to log the client issues on the server.
+ * Module for invoking /api/sb/error to log the client issues on the server.
  *
  * Usage:
  * const errorLogger = new ErrorLogger(env.csrfToken, env.API_BASE);
@@ -45,7 +45,7 @@ class ErrorLogger {
       return;
     }
     $.ajax({
-      url: this.apiBase + "/api/error",
+      url: this.apiBase + "/api/sb/error",
       type: "POST",
       contentType: "application/json",
       data: JSON.stringify(errorData),
@@ -87,7 +87,7 @@ const csrfRequests = new Map();
 /** Obtain a session-bound token on interaction, sharing concurrent requests within this page. */
 async function getCsrfToken(apiBase, existingToken = null) {
   const url = new URL(
-    apiBase.replace(/\/$/, "") + "/api/csrf",
+    apiBase.replace(/\/$/, "") + "/api/sb/csrf",
     window.location.href,
   );
   if (url.origin !== window.location.origin) {

@@ -32,7 +32,7 @@ const cell = {
   dataset: {
     expected: '"old.txt"',
     uploadApi:
-      "https://example.test/books/api/table-upload?t=docs&key=file&id=9007199254740993",
+      "https://example.test/books/api/sb/table-upload?t=docs&key=file&id=9007199254740993",
   },
 };
 cell.classList.remove = cell.classList.delete;

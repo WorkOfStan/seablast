@@ -14,7 +14,7 @@ const checkbox = {
   dataset: { null: "" },
   hasAttribute: () => Object.hasOwn(checkbox.dataset, "null"),
   closest: () => ({
-    dataset: { api: "api/poseidon/?t=records&key=active&id=1" },
+    dataset: { api: "api/sb/poseidon/?t=records&key=active&id=1" },
   }),
 };
 const document = {
@@ -70,7 +70,7 @@ async function main() {
   assert.equal(calls.at(-1).body.val, "0");
 
   const table = {
-    dataset: { rowApi: "https://example.test/books/api/table-row?t=records" },
+    dataset: { rowApi: "https://example.test/books/api/sb/table-row?t=records" },
     querySelectorAll: () => [
       { dataset: { column: "name" }, value: "Sample row" },
       { dataset: { column: "order" }, value: "" },
@@ -142,7 +142,7 @@ async function main() {
       return value;
     },
   });
-  const cell = { dataset: { api: "api/poseidon" } };
+  const cell = { dataset: { api: "api/sb/poseidon" } };
   openEditor({ target: {}, currentTarget: cell });
   assert.equal(editedCell, cell);
 }

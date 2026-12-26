@@ -38,7 +38,7 @@ assert.equal(requests.length, 0);
 logger.log("normal");
 assert.equal(requests.length, 1);
 assert.equal(JSON.parse(requests[0].data).csrfToken, "token");
-assert.equal(requests[0].url, "/app/api/error");
+assert.equal(requests[0].url, "/app/api/sb/error");
 requests[0].error(
   { status: 429, getResponseHeader: () => "10" },
   "error",

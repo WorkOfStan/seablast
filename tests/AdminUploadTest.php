@@ -106,8 +106,8 @@ final class AdminUploadTest extends TestCase
             $token = $this->request(200, '/token')['token'];
             Assert::string($token);
             $this->token = $token;
-            $this->request(405, '/api/table-upload');
-            $this->request(415, '/api/table-upload', [], $this->jsonBody([]));
+            $this->request(405, '/api/sb/table-upload');
+            $this->request(415, '/api/sb/table-upload', [], $this->jsonBody([]));
             $this->upload(401, 'valid', [], 'invalid');
             foreach (['anonymous', 'wrongRole', 'noView', 'readOnly'] as $denied) {
                 $this->upload(403, 'valid', [$denied => '1']);
@@ -135,11 +135,11 @@ final class AdminUploadTest extends TestCase
             $this->assertStringNotContainsString('taken.txt', $errors);
             $this->assertSame("taken.txt\n", file_get_contents($dir . '/discarded'));
 
-            $this->request(403, '/api/poseidon', [], $this->jsonBody(['val' => 'fake']));
-            $this->request(403, '/api/table-row', [], $this->jsonBody(['path' => 'fake']));
+            $this->request(403, '/api/sb/poseidon', [], $this->jsonBody(['val' => 'fake']));
+            $this->request(403, '/api/sb/table-row', [], $this->jsonBody(['path' => 'fake']));
             $this->assertSame('old.txt', $pdo->queryStrict("SELECT path FROM `$physical` WHERE id=1")->fetchColumn());
-            $this->request(200, '/api/poseidon', ['key' => 'name'], $this->jsonBody(['val' => 'ok']));
-            $this->request(200, '/api/table-row', [], $this->jsonBody(['name' => 'new']));
+            $this->request(200, '/api/sb/poseidon', ['key' => 'name'], $this->jsonBody(['val' => 'ok']));
+            $this->request(200, '/api/sb/table-row', [], $this->jsonBody(['name' => 'new']));
             $this->assertSame('', $pdo->queryStrict("SELECT path FROM `$physical` WHERE name='new'")->fetchColumn());
             $saved = $this->upload(200, 'valid');
             $this->assertSame('server-name.txt', $saved['value']);
@@ -203,7 +203,7 @@ final class AdminUploadTest extends TestCase
         }
         return $this->request(
             $status,
-            '/api/table-upload',
+            '/api/sb/table-upload',
             $params,
             $body . "--$boundary--\r\n",
             'multipart/form-data; boundary=' . $boundary

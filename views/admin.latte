@@ -162,7 +162,7 @@
         {var $insertInId = $canInsert && in_array('id', $columns, true) && !in_array('id', $editable, true)}
         {var $canDelete = !empty($deletable)}
         <div class="table-container">
-            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
+            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/sb/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
                 <thead>
                     <tr>
                         {* todo show the activated asc/desc *}
@@ -177,7 +177,7 @@
                             {var $canEdit = in_array($key, $editable, true)}
                             {if $canEdit && isset($uploadFields[$key])}
                             <td class="admin-upload" data-column="{$key}" data-expected="{=json_encode($value)}"
-                                data-upload-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/table-upload?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&amp;key={rawurlencode($key)}&amp;id={$row['id']}">
+                                data-upload-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/sb/table-upload?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&amp;key={rawurlencode($key)}&amp;id={$row['id']}">
                                 <span class="admin-upload-value">{$value}</span>
                                 <label>
                                     Choose or drop a file
@@ -191,7 +191,7 @@
                             {var $isBoolean = !$isColor && in_array($key, $booleanFields, true)}
                             {var $color = $isColor ? Seablast\Seablast\Admin\AdminColor::normalize($value) : null}
                             <td data-column="{$key}" class="{if $key === 'id'}fixed-column{/if}{if $canEdit && !$isBoolean} editable{if $isColor} color-edit{/if}{/if}"
-                                {if $canEdit}data-api-parameter="val" data-api="api/poseidon/?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&key={rawurlencode($key)}&id={$row['id']}"{/if}
+                                {if $canEdit}data-api-parameter="val" data-api="api/sb/poseidon/?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&key={rawurlencode($key)}&id={$row['id']}"{/if}
                                 {if $color !== null}data-admin-color="{$color}"{/if}>{if $isBoolean}
                                 <label class="bool-toggle">
                                     <input type="checkbox" class="bool-toggle__input" aria-label="{$key|capitalize}"{if in_array($value, [1, '1', "\x01"], true)} checked{/if}{if $value === null} data-null{/if}{if !$canEdit} disabled{/if}>

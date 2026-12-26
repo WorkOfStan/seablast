@@ -16,10 +16,10 @@ if (isset($_GET['loopback'])) {
 $_SERVER['SCRIPT_NAME'] = '/app/vendor/seablast/seablast/index.php';
 $_SERVER['REQUEST_URI'] = '/app/probe';
 if (isset($_GET['errorApi'])) {
-    $_SERVER['REQUEST_URI'] = '/app/api/error';
+    $_SERVER['REQUEST_URI'] = '/app/api/sb/error';
 }
 if (isset($_GET['csrfApi'])) {
-    $_SERVER['REQUEST_URI'] = '/app/api/csrf';
+    $_SERVER['REQUEST_URI'] = '/app/api/sb/csrf';
 }
 if (isset($_GET['missingRoute'])) {
     $_SERVER['REQUEST_URI'] = '/app/missing';

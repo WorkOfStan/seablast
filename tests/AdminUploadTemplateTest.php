@@ -30,7 +30,7 @@ class AdminUploadTemplateTest extends TestCase
         $template = __DIR__ . '/../views/admin.latte';
         $ordinary = $engine->renderToString($template, $params);
         $this->assertStringNotContainsString('admin-upload.js', $ordinary);
-        $this->assertStringContainsString('api/poseidon/?t=records&key=file', $ordinary);
+        $this->assertStringContainsString('api/sb/poseidon/?t=records&key=file', $ordinary);
         $this->assertStringContainsString('type="text" data-column="file"', $ordinary);
 
         $params['uploadFields'] = ['file' => 'image/*'];
@@ -39,16 +39,16 @@ class AdminUploadTemplateTest extends TestCase
         $this->assertSame(2, substr_count($html, 'type="file" accept="image/*"'));
         $this->assertStringContainsString('aria-label="Upload File for row 9007199254740993"', $html);
         $this->assertStringContainsString(
-            'https://example.test/books/api/table-upload?t=records&amp;key=file&amp;id=9007199254740993',
+            'https://example.test/books/api/sb/table-upload?t=records&amp;key=file&amp;id=9007199254740993',
             $html
         );
         $this->assertStringContainsString('data-expected="null"', $html);
         $this->assertStringContainsString('class="admin-upload-value">&lt;img src=x&gt;</span>', $html);
         $this->assertStringNotContainsString('<img src=x>', $html);
-        $this->assertStringNotContainsString('api/poseidon/?t=records&key=file', $html);
+        $this->assertStringNotContainsString('api/sb/poseidon/?t=records&key=file', $html);
         $this->assertStringNotContainsString('type="text" data-column="file"', $html);
         $this->assertStringContainsString('type="text" data-column="name"', $html);
-        $this->assertStringContainsString('api/poseidon/?t=records&key=name', $html);
+        $this->assertStringContainsString('api/sb/poseidon/?t=records&key=name', $html);
 
         $params['editable'] = ['file'];
         $this->assertStringNotContainsString('class="add-row-button"', $engine->renderToString($template, $params));

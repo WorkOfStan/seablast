@@ -23,7 +23,7 @@ use Tracy\ILogger;
  * conf/app.conf.php
   ->setArrayArrayString(
       SeablastConstant::APP_MAPPING,
-      '/api/error',
+      '/api/sb/error',
       [
           'model' => '\Seablast\Seablast\Apis\ApiErrorModel',
       ]
@@ -41,7 +41,7 @@ use Tracy\ILogger;
         });
         console.error(message);
         $.ajax({
-            url: './api/error',
+            url: './api/sb/error',
             type: 'POST',
             contentType: 'application/json',
             data: stringifiedData,

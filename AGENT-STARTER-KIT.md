@@ -51,6 +51,9 @@ Follow [configuration precedence, set/add semantics, and constant naming](README
 
 ## Routing
 
+Keep application APIs outside `/api/sb/`. Review the [deprecated aliases](README.md#routing)
+when migrating custom clients or overriding framework routes.
+
 Declare routes in `SeablastConstant::APP_MAPPING` using the
 [mapping keys and validation contract](README.md#routing). There is no HTTP-method dispatch; use:
 
@@ -253,7 +256,7 @@ const errorLogger = new ErrorLogger(csrfToken, API_BASE);
 errorLogger.log("Unable to process the request.", "error");
 ```
 
-The jQuery client sends to `/api/error`, requires a session-bound token even for
+The jQuery client sends to `/api/sb/error`, requires a session-bound token even for
 anonymous visitors, honors rate-limit cooldowns, and stops the instance on disabled
 403 responses. Configure limits, storage, and enablement using the
 [browser reporting contract](SECURITY.md#enablement-rate-limits-and-storage).

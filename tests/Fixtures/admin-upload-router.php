@@ -58,7 +58,7 @@ if (isset($_GET['readOnly'])) {
         ->setArrayArrayString(C::ADMIN_TABLE_EDIT . C::USER_ROLE_ADMIN, $table, ['name']);
 }
 Assert::string($route);
-Assert::oneOf($route, ['/api/table-upload', '/api/table-row', '/api/poseidon']);
+Assert::oneOf($route, ['/api/sb/table-upload', '/api/sb/table-row', '/api/sb/poseidon']);
 $mapping = $config->getArrayArrayString(C::APP_MAPPING)[$route];
 Assert::same('1, 2', $mapping['roleIds']);
 $model = new $mapping['model']($config, new Superglobals($_GET, $_POST, $_SERVER, $_SESSION));

@@ -132,11 +132,20 @@ See [CSP, nonces, cache policy, and custom renderers](SECURITY.md#browser-securi
 ### Browser error reporting
 
 The browser-side JavaScript class `ErrorLogger` writes messages to the browser's
-developer console. With a CSRF token, it can also send them to `/api/error`.
+developer console. With a CSRF token, it can also send them to `/api/sb/error`.
 Ingestion is enabled by default with field, body, and rate limits.
 See [client usage, limits, storage, and HTTP errors](SECURITY.md#browser-error-reporting).
 
 ## Routing
+
+Reserve `/api/sb/` for Seablast. Since 0.2.24, bundled clients use `/api/sb/csrf`,
+`/api/sb/error` and `/api/sb/poseidon`. Their previous paths `/api/csrf`, `/api/error`
+and `/api/poseidon` are deprecated but still dispatch directly to the same models by default.
+Row operations and uploads are available only at `/api/sb/table-row` and `/api/sb/table-upload`.
+
+When upgrading, update custom clients and review route overrides and proxy rules.
+Each default mapping is independent. If you restrict a Seablast endpoint, apply the
+restriction to both paths while the deprecated path is in use.
 
 Routes in `APP_MAPPING` match exact paths after removing the application base path
 and one trailing slash; an empty path becomes `/`. There is no method-based dispatch:
@@ -296,7 +305,7 @@ $SBConfig->setArrayArrayString(
 <a id="syntax-3"></a>
 
 `ADMIN_TABLE_INSERT_ROW` and `ADMIN_TABLE_DELETE_ROW` take role-suffixed table lists
-via `setArrayString()`. The default `/api/table-row` route serves roles 1 and 2.
+via `setArrayString()`. The default `/api/sb/table-row` route serves roles 1 and 2.
 Each grant enables its corresponding control. Insertion also requires an editable column.
 The Insert button stays in the sticky `id` cell during horizontal scrolling. If `id` is editable
 or absent from the displayed columns, the button appears below the inputs. Existing rows still require `id`.
@@ -463,7 +472,7 @@ Nullable columns and defaults work as usual. A required editable upload text col
 starts as `''`. Inserts still need at least one ordinary editable input. Both JSON write endpoints
 reject client-supplied upload references. Leave these fields out of color and Boolean lists.
 
-The bundled UI sends a same-origin multipart `POST /api/table-upload?t=articles&key=attachment&id=42`
+The bundled UI sends a same-origin multipart `POST /api/sb/table-upload?t=articles&key=attachment&id=42`
 with `file`, `csrfToken` and `expected` (the displayed reference encoded as a JSON string or literal
 `null`). Only the server updates the row. Custom admin templates must adopt the upload markup and
 script in [admin.latte](views/admin.latte). Without a mapping, ordinary fields are unchanged.

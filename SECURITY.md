@@ -173,7 +173,10 @@ const token = await getCsrfToken(API_BASE, csrfToken);
 The bridge exposes `window.getCsrfToken`; concurrent calls share one request.
 The helper uses same-origin credentials with redirects disabled.
 
-| `GET /api/csrf` requirement                             | Failure / behavior                                                |
+Apply the same access, CORS and proxy rules to each [deprecated API alias](README.md#routing)
+and its canonical path. Route overrides apply to one path at a time.
+
+| `GET /api/sb/csrf` requirement                          | Failure / behavior                                                |
 | ------------------------------------------------------- | ----------------------------------------------------------------- |
 | Method is GET                                           | Other methods: 405                                                |
 | `X-Seablast-CSRF: 1`                                    | Missing/wrong value: 403                                          |
@@ -198,7 +201,7 @@ overrides for session access/forms and use `required` where needed.
 
 Protected JSON calls and form submissions must supply and validate `csrfToken`
 using the `sb_json` token ID. Session-free pages receive null and must explicitly
-[obtain state/token on interaction](#token-bootstrap-on-interaction). `/api/csrf` is the
+[obtain state/token on interaction](#token-bootstrap-on-interaction). `/api/sb/csrf` is the
 explicit bootstrap exception; do not grant it cross-origin access.
 
 `GenericRestApiJsonModel` requires `REQUEST_METHOD` and validates:
@@ -212,7 +215,7 @@ explicit bootstrap exception; do not grant it cross-origin access.
 
 Test-only `JSON_INPUT` replaces the body and bypasses Content-Type/Content-Length
 checks, but retains byte-size, shape, and CSRF validation. Never configure it for
-production requests. Subclasses may lower `JSON_INPUT_MAX_BYTES` (as `/api/error` does);
+production requests. Subclasses may lower `JSON_INPUT_MAX_BYTES` (as `/api/sb/error` does);
 call `parent::knowledge()` and stop on `httpCode >= 400`. Enforce HTTP methods
 separately. Multipart/ordinary form models validate CSRF manually, without this parser.
 
@@ -355,7 +358,7 @@ when a banner shows an error returned by a server.
 `assets/scripts/seablast.js` exports `ErrorLogger`. Create an instance with
 `new ErrorLogger(csrfToken, apiBase)`. Each call to `log(message, severity)`
 writes the message and its severity (default `error`) to the browser's developer
-console. Without a CSRF token, the logger skips the POST to `/api/error` and
+console. Without a CSRF token, the logger skips the POST to `/api/sb/error` and
 does not queue the message for later. With a token, it can also send the report
 through jQuery Ajax.
 

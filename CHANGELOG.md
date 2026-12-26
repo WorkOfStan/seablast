@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.24] - TBD
+## [0.2.24] - 2026-12-27
 
 feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
@@ -33,9 +33,14 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
 ### Changed
 
-- Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
+- Register `/api/sb/table-row` by default so existing admin insert and delete grants enable row writes.
 - Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
 - docs: Clarify how administrators can override inherited read-only and editable column lists independently.
+- Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
+
+### Deprecated
+
+- Deprecate `/api/csrf`, `/api/error` and `/api/poseidon` in favor of `/api/sb/csrf`, `/api/sb/error` and `/api/sb/poseidon`. Keep the old paths as direct aliases.
 
 ### Fixed
 
@@ -698,7 +703,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.24...HEAD?w=1
+[0.2.24]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...v0.2.24?w=1
 [0.2.23]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...v0.2.23?w=1
 [0.2.22]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...v0.2.22?w=1
 [0.2.21]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...v0.2.21?w=1
