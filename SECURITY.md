@@ -220,6 +220,30 @@ JSON output always uses `application/json; charset=utf-8`, including in Tracy
 development mode.
 When upgrading, remove the obsolete `FLAG_DEBUG_JSON` / `SB:debug:json` configuration: JSON-as-HTML diagnostics have been removed without a compatibility alias.
 
+### Admin cell uploads
+
+The [Poseidon upload endpoint](README.md#uploads-in-admin-cells) requires an authenticated administrator
+or editor, `sb_json` CSRF, table visibility, field edit permission and explicit handler registration.
+Each grant covers every record in that table. The server checks the row ID and original reference
+before processing. Configure one canonical table and column spelling across all grants and routes.
+Audit any application-specific writes that could bypass the upload policy.
+
+- PHP parses multipart bodies before the model runs. Bound request size, concurrency, time and
+  temporary storage at the proxy, web server and PHP layers. Allow multipart overhead in
+  `post_max_size`. The endpoint checks upload status, origin, nonzero actual size and `maxBytes()`.
+- Treat filenames, browser MIME types and `accept()` as untrusted hints. The handler must validate
+  actual content, bound processor time, memory and output, and avoid shell interpolation. Use fresh,
+  exclusive names in private storage. Serve through authorized download routes with safe content headers.
+- `store()` owns cleanup until it returns a unique reference. Throw `InvalidUploadException` for rejected
+  content (422). Other processing failures return a generic 500. Never overwrite an old file or write the
+  target row in a handler. Do not start a transaction on the framework connection.
+- Seablast conditionally updates the matching row in a short InnoDB transaction and verifies the exact
+  value before commit. A stale value gives 409. On definite failure `discard()` must remove only that
+  attempt's new file. Seablast keeps prior files, including on replacement and row deletion.
+  An interrupted request, cleanup error or uncertain commit can leave an orphan. Reconcile private
+  storage against committed references after a grace period longer than any active upload. Never
+  delete a potentially committed or shared file based only on a failed response.
+
 ## Browser security headers
 
 Defaults cover anonymous HTML with CSRF tokens, JSON, redirects, maintenance, and

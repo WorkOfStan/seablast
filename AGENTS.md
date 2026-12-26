@@ -203,6 +203,10 @@ grant-based insert/delete controls with the default `/api/table-row` route.
 Enforce table, operation, editable-column and CSRF checks in the row API. Keep color values and filter options safe in
 both Latte output and DOM construction; retain escaped invalid-value display.
 
+Preserve [upload-only fields](README.md#uploads-in-admin-cells) across the template and both JSON
+write paths. Keep app processing outside the transaction and follow [rollback and orphan handling](SECURITY.md#admin-cell-uploads).
+Run `AdminUploadTest`, `AdminUploadTemplateTest` and `node tests/admin-upload.test.cjs` for these changes.
+
 ## Under Construction Mode
 
 Preserve [maintenance access and early exit](SECURITY.md#maintenance-mode). Read

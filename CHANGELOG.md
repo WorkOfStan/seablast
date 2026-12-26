@@ -21,11 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.2.24] - TBD
 
-feat(admin): Add native Poseidon Boolean controls
+feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
 ### Added
 
 - Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
+- Add opt-in Poseidon file uploads with per-column application handlers, conflict checks and in-place updates.
 
 ### Changed
 

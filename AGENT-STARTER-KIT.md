@@ -144,6 +144,9 @@ See [parser errors, test overrides, and the token-bootstrap exception](SECURITY.
 
 ## Uploads And Downloads
 
+For Poseidon, use [per-column upload handlers](README.md#uploads-in-admin-cells) with the
+[storage and recovery contract](SECURITY.md#admin-cell-uploads). Seablast owns the row write.
+
 `Superglobals` wraps GET, POST, SERVER, and SESSION, plus cookie names with
 nonempty string values (not their secret values).
 It does not wrap FILES, so upload models must read `$_FILES` directly or the app must provide its own wrapper.

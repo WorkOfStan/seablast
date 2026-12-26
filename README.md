@@ -366,6 +366,103 @@ This feature applies to all fields with the same name across all tables (field n
         ])
 ```
 
+#### Uploads in admin cells
+
+Register a handler for each upload-only column of an existing InnoDB table. Use exact schema names,
+a unique integer `id` and a text column large enough for the returned reference. Grant table access
+and `EDIT` separately. Poseidon grants apply to **every row** of the table. Use a separate application
+endpoint for owner-specific permissions. See [upload security and recovery](SECURITY.md#admin-cell-uploads).
+
+For example, to allow private text attachments on `articles.attachment`, set the following in the
+application configuration. The directory must already exist outside the web root and be writable
+only by the application. Each call replaces the entire upload map for that table.
+
+```php
+$SBConfig->setString('App:attachmentDir', '/srv/example/private')
+    ->setArrayArrayString(SeablastConstant::ADMIN_UPLOAD_FIELDS, 'articles', [
+        'attachment' => \App\TextUpload::class,
+    ]);
+```
+
+Implement [AdminUploadHandlerInterface](src/Admin/AdminUploadHandlerInterface.php) in your application.
+The constructor and `accept()` run when rendering the page. The endpoint creates a new instance for
+each upload. This example accepts small UTF-8 notes and generates a new name for each one.
+
+```php
+namespace App;
+
+use Seablast\Seablast\Admin\AdminUploadHandlerInterface;
+use Seablast\Seablast\Admin\InvalidUploadException;
+use Seablast\Seablast\SeablastConfiguration;
+
+final class TextUpload implements AdminUploadHandlerInterface
+{
+    private $directory;
+    private $pending;
+
+    public function __construct(SeablastConfiguration $configuration)
+    {
+        $this->directory = $configuration->getString('App:attachmentDir') . '/';
+    }
+
+    public function accept(): string
+    {
+        return '.txt';
+    }
+
+    public function discard(string $value): void
+    {
+        if ($value !== $this->pending || !unlink($this->directory . $value)) {
+            throw new \RuntimeException('Attachment cleanup failed.');
+        }
+        $this->pending = null;
+    }
+
+    public function maxBytes(): int
+    {
+        return 65536;
+    }
+
+    public function store(string $temporaryPath, string $originalName): string
+    {
+        $text = file_get_contents($temporaryPath);
+        if ($text === false || $text === '' || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/u', $text) !== 0) {
+            throw new InvalidUploadException();
+        }
+        $name = bin2hex(random_bytes(16)) . '.txt';
+        $file = fopen($this->directory . $name, 'xb');
+        if ($file === false) {
+            throw new \RuntimeException('Cannot create attachment.');
+        }
+        $this->pending = $name;
+        try {
+            try {
+                if (fwrite($file, $text) !== strlen($text) || !fflush($file)) {
+                    throw new \RuntimeException('Incomplete write.');
+                }
+            } finally {
+                fclose($file);
+            }
+        } catch (\Throwable $error) {
+            $this->discard($name);
+            throw $error;
+        }
+        return $name;
+    }
+}
+```
+
+Create a row first, then drop or choose one file in the cell. The insert form omits upload fields.
+Nullable columns and defaults work as usual. A required editable upload text column without a default
+starts as `''`. Inserts still need at least one ordinary editable input. Both JSON write endpoints
+reject client-supplied upload references. Leave these fields out of color and Boolean lists.
+
+The bundled UI sends a same-origin multipart `POST /api/table-upload?t=articles&key=attachment&id=42`
+with `file`, `csrfToken` and `expected` (the displayed reference encoded as a JSON string or literal
+`null`). Only the server updates the row. On HTTP 200 the UI displays the returned `value` without
+reloading. Refresh on 409 or an uncertain result. Custom admin templates must adopt the upload
+markup and script in [admin.latte](views/admin.latte). Without a mapping, ordinary fields are unchanged.
+
 ## Authentication and authorisation
 
 - **Route access.** The `roleIds` setting supports only an allow-list. This route

@@ -43,7 +43,7 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         ) {
             return self::response(400, 'A nonzero integer id is required.');
         }
-        $quotedTable = $this->quoteIdentifier($this->configuration->dbmsTablePrefix() . $table);
+        $quotedTable = AdminHelper::quoteIdentifier($this->configuration->dbmsTablePrefix() . $table);
         $statement = $this->configuration->pdo()->prepareStrict("DELETE FROM $quotedTable WHERE `id` = ? LIMIT 1");
         $statement->bindValue(1, (int) $id, PDO::PARAM_INT);
         $statement->execute();
@@ -85,13 +85,15 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
      *
      * @param string $table Authorized table name without the database prefix.
      * @param string[] $editable Columns this role may supply for the selected table.
+     * @param string[] $uploads Upload-only columns receive references exclusively from the upload endpoint.
      * @return stdClass Validation error or HTTP 200 with the last insert ID in the message.
      */
-    private function insertRow(string $table, array $editable): stdClass
+    private function insertRow(string $table, array $editable, array $uploads): stdClass
     {
         $fields = get_object_vars($this->data);
         unset($fields['csrfToken']);
-        if (!$editable || array_diff(array_keys($fields), $editable)) {
+        $insertable = array_diff($editable, $uploads);
+        if (!$insertable || array_diff(array_keys($fields), $insertable)) {
             return self::response(403, 'Only editable columns may be supplied.');
         }
         if (!$fields) {
@@ -99,7 +101,7 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         }
         $colors = $this->configuration->exists(SeablastConstant::ADMIN_COLOR_FIELDS)
             ? $this->configuration->getArrayString(SeablastConstant::ADMIN_COLOR_FIELDS) : [];
-        $quotedTable = $this->quoteIdentifier($this->configuration->dbmsTablePrefix() . $table);
+        $quotedTable = AdminHelper::quoteIdentifier($this->configuration->dbmsTablePrefix() . $table);
         $pdo = $this->configuration->pdo();
         $columns = $pdo->queryStrict("SHOW COLUMNS FROM $quotedTable");
         $names = [];
@@ -113,10 +115,18 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
             Assert::string($column['Extra']);
             $generated = preg_match('/auto_increment|(?:virtual|stored|persistent) generated/i', $column['Extra']);
             if (!array_key_exists($name, $fields)) {
-                if (!$generated && $column['Null'] === 'NO' && $column['Default'] === null) {
+                if ($generated || $column['Null'] !== 'NO' || $column['Default'] !== null) {
+                    continue;
+                }
+                // Required upload references start empty. The upload needs an existing row ID.
+                Assert::string($column['Type']);
+                if (
+                    !in_array($name, $uploads, true) || !in_array($name, $editable, true)
+                    || !preg_match('/^(?:(?:var)?char|(?:tiny|medium|long)?text)\b/i', $column['Type'])
+                ) {
                     return self::response(400, 'A required column is missing.');
                 }
-                continue;
+                $fields[$name] = '';
             }
             $value = $fields[$name];
             if ($generated || !(is_string($value) || is_int($value) || $value === null)) {
@@ -150,7 +160,7 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
                     $value = (int) $value;
                 }
             }
-            $names[] = $this->quoteIdentifier($name);
+            $names[] = AdminHelper::quoteIdentifier($name);
             $values[] = $value;
         }
         if (count($names) !== count($fields)) {
@@ -200,7 +210,11 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
         }
         try {
             return $delete ? $this->deleteRow($table)
-                : $this->insertRow($table, $helper->getAllowedColumns()['edit'] ?? []);
+                : $this->insertRow(
+                    $table,
+                    $helper->getAllowedColumns()['edit'] ?? [],
+                    array_keys($helper->getUploadHandlers())
+                );
         } catch (PDOException $error) {
             $sqlState = (string) $error->getCode();
             if (strpos($sqlState, '23') === 0) {
@@ -211,14 +225,5 @@ class ApiTableRowUpdateModel extends GenericRestApiJsonModel
             }
             throw $error;
         }
-    }
-
-    /**
-     * Quote one prefixed table or schema column name, doubling embedded backticks.
-     * Callers must check permissions separately and bind data values as statement parameters.
-     */
-    private function quoteIdentifier(string $name): string
-    {
-        return '`' . str_replace('`', '``', $name) . '`';
     }
 }

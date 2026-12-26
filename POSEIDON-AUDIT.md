@@ -1,6 +1,6 @@
 # Poseidon administration reconciliation
 
-Seablast now supplies the Boolean editor, filter and sort script, and optional row insertion and deletion used by Poseidon. Protokronika can adopt these components while retaining its audio uploads, book editor, and application grants. Table grants enable row writes through the default endpoint. [Configuration and API contract](README.md#administration)
+Seablast now supplies the Boolean editor, filter and sort script, and optional row insertion and deletion used by Poseidon. Seablast also handles per-column multipart uploads. Protokronika retains audio processing, the book editor and application grants. Table grants enable row writes through the default endpoint. [Configuration and API contract](README.md#administration)
 
 ## Component history
 
@@ -23,7 +23,7 @@ This comparison uses Seablast `8a68311` (2026-12-05) and Protokronika `3ca7e78` 
 | Shared styles                                       | `assets/styles/seablast.css`; `assets/styles/default.css` loaded by layout                       | `assets/mit.css` (formerly `assets/style.css`); inline checkbox styling in `views/admin.latte`                                                     | Shared banner/editor/button CSS extracted by 2025-12-07 `80fc560`                                         | 2025-12-07 `80fc560` shared style sheet; 2026-02-22 `342a642` default sheet      | 2026-06-28 `48eda07` checkbox style; 2026-10-23 `91ca07f` app CSS                                      | Partial overlap                                             | Bring the checkbox styling into the admin template's nonced style block. Keep book, tile, layout and audio player rules in the app.                                                                    |
 | Color policy and regressions                        | `src/Admin/AdminColor.php`, `tests/AdminColorSecurityTest.php`, `tests/admin-color.test.cjs`     | Color branch of `views/admin.latte`; shared overlay via vendor                                                                                     | Inline color branch copied by 2026-01-21                                                                  | 2026-10-24 `8e580ec` policy and tests; 2026-10-25 `82d1e53` template CSP         | 2026-06-28 `48eda07` latest template still includes raw color styling                                  | Upstream has additional protections                         | Reuse the normalizer for inserts. Keep escaped invalid stored values visible and exercise hostile filter labels through the rendered template and external script.                                     |
 | Routes and configuration                            | `conf/default.conf.php`, `src/SeablastConstant.php`                                              | `conf/app.conf.php`                                                                                                                                | Downstream adopted framework routes 2025-12-11; row grants available in both 2026-01-25                   | 2026-06-28 `149f88b` Boolean metadata; 2026-02-15 `3c2ba6d` audio field constant | 2026-01-25 `6154eaa` row grants, 2026-02-08 `60820a5` audio fields, 2026-03-13 `e6a72c0` API namespace | Shared keys, application-owned grants                       | Register `/api/table-row` by default and use table grants for the controls. Copy no table names, role grants or upload settings.                                                                       |
-| Audio field upload                                  | Existing `ADMIN_DROP_AUDIO_FIELDS` constant                                                      | `assets/scripts/DropUpload.js`, `assets/scripts/admin.js`, `src/Models/Api/UploadAudioModel.php`, `ApiUploadModel.php`, `views/audio-upload.latte` | App feature on main 2026-02-08 `60820a5`                                                                  | 2026-02-15 `3c2ba6d` constant only                                               | 2026-03-23 `c29fff9` upload flow, 2026-09-17 `75b378c` uploader, 2026-10-27 `774851e` audio handler    | Application-specific workflow                               | Keep upload URL, storage, media processing and two-step upload/save flow downstream. The upstream cell exposes its column and inline API attributes for application code.                              |
+| Audio field upload                                  | `ADMIN_UPLOAD_FIELDS`, `ApiTableUploadModel`                                                      | `assets/scripts/DropUpload.js`, `assets/scripts/admin.js`, `src/Models/Api/UploadAudioModel.php`, `ApiUploadModel.php`, `views/audio-upload.latte` | App feature on main 2026-02-08 `60820a5`                                                                  | 2026-02-15 `3c2ba6d` constant only                                               | 2026-03-23 `c29fff9` upload flow, 2026-09-17 `75b378c` uploader, 2026-10-27 `774851e` audio handler    | Shared endpoint and application handler                     | Replace the two-request admin flow with one multipart request. The application owns processing and storage. Seablast writes the cell.                              |
 | Subscription administration and links into Poseidon | Shared `/poseidon` and `/api/poseidon` routes                                                    | `src/Models/SubscriptionAdminModel.php`, `views/subscription-admin.latte`; `views/blog.latte`, `nav.latte`, `show-audio-with-author.latte`         | Subscription admin originated downstream 2026-09-27 `d9be225`                                             | 2025-12-07 `80fc560` routes                                                      | 2026-09-27 `a42a951` subscription model; 2026-09-11 `45e3b31` audio description integration            | Separate business feature and consumers                     | Keep subscriptions, billing, editorial links and book permissions in the application.                                                                                                                  |
 
 ## Baselines and later changes
@@ -69,35 +69,53 @@ supply both `id` and `total`.
   input and also works on an empty listing without a displayed ID. Existing rows require a literal `id`.
 - Seablast omits blank inputs and preserves whitespace in nonempty inputs. Protokronika trims and sends
   every text input. Its Czech captions, temporary saving and deleting captions, and default placeholders
-  remain presentation differences. Audio upload is the remaining application workflow in the template.
+  remain presentation differences. Upload fields now use the shared picker and drop zone.
 
-## Proposed enhancement: universal uploads
+<a id="proposed-enhancement-universal-uploads"></a>
 
-This is a proposal only. The bundled admin does not act on `ADMIN_DROP_AUDIO_FIELDS`.
-Protokronika accepts several audio formats, inspects streams and converts supported non-MP3 audio
-to MP3. It uploads first and saves the returned URL through a second request.
+## Universal uploads decision
 
-- **Configuration and UI.** Disable uploads by default. Configure a policy per table and column so
-  enabling `audios.url` cannot affect other URL fields. Offer a labeled file picker and drop zone on
-  permitted existing rows, with progress, failure feedback and a refresh after the reference is saved.
-- **Authorization.** Use a dedicated multipart POST endpoint with explicit `sb_json` CSRF validation.
-  Recheck role, table visibility, row access, column edit permission and upload policy on the server.
-  Block ordinary inline writes and row inserts from supplying unvalidated upload references.
-- **Validation.** Check PHP upload errors, uploaded-file origin, file count and byte limits first.
-  Combine extension allowlists, server-detected MIME types, file signatures and application validators
-  such as audio stream inspection. Treat browser file filters and submitted MIME types as hints only.
-- **Storage and recovery.** Let the application supply conversion and private storage handlers.
-  Generate storage names on the server. Save the validated reference server-side, clean up newly
-  staged files on failure and retain the previous file until the new reference is committed.
-- **Migration.** Keep the application override until its picker, conversion and storage rules work
-  through the proposed interface. Map each audio field explicitly and test rejected uploads, failed
-  saves and replacement before retiring the two-request integration.
+The reference application used `admin.latte`, `admin.js` and `DropUpload.js` to send audio to
+`/api/audio-upload`. The standard controller routed it to `UploadAudioModel` and `ApiUploadModel`
+for role and session checks, multipart CSRF validation, inspection, conversion and storage. The
+browser then sent `audioUrl` through the inline JSON API. A failure between those requests could
+leave the displayed value, stored file and database out of sync.
+
+| Approach | Decision |
+| --- | --- |
+| A. Framework storage and processing | Centralized validation would require framework dependencies and policies for unrelated file types, conversion and retention. |
+| B. General column plugins | Rendering and write hooks would expand the public API and multiply permission checks for a single concrete use case. |
+| C. Shared multipart endpoint and application handler | Selected. One table map, one small interface and existing grants cover picker, drop, CSRF, conflict detection and persistence. Applications reuse their own file tools. |
+| D. Keep the application endpoint and add a browser hook | Least initial migration work, but each application would repeat authorization and error recovery. A second client write would allow arbitrary references. |
+
+The [implemented contract and example](README.md#uploads-in-admin-cells) use the existing typed
+configuration, controller, admin helper and JSON response path. PHP parses multipart data separately
+from the JSON APIs. The application validates file content and stores a fresh artifact. Seablast alone
+conditionally replaces the original reference, checks the readback and returns the committed value.
+See [security and failure handling](SECURITY.md#admin-cell-uploads). No new queue, media dependency
+or general plugin registry is required.
 
 ## Downstream adoption and manual review
 
-After a Seablast release containing these changes, review clients for the differences above before switching Protokronika's existing `/api/table-row` mapping to the upstream class and retiring its generic handlers.
+The migration targets `protokronika-transition` only. It maps the existing `ADMIN_DROP_AUDIO_FIELDS`
+list to `audios.url` through `ADMIN_UPLOAD_FIELDS`. The legacy constant alone has no effect in Seablast.
+The application handler uses Fileinfo, FFprobe, FFmpeg and `UploadStorage`. The standalone demo
+continues to use `/api/audio-upload` and shares that processor. The editor no longer posts a filename
+to the inline endpoint. Other application fields named `url` keep their normal behavior.
 
-Retain the application's upload integration before retiring the template override. Use the upstream cell's `data-column` and `data-api` attributes to bind the audio picker only on permitted editable fields. Verify the app's audio categories, uploads and foreign-key delete behavior with its own grants. The user-count implementations already match and the existing downstream route can keep its model or explicitly map the upstream one. A new generic upload contract and the ownership of the items/users reporting schema remain application design decisions. There is no outstanding merge conflict in the shared editor or row API.
+Deploy matching framework PHP, template and assets together before enabling the application mapping.
+The installed Composer distribution at `737e88b` predates the new interface even though it tracks
+`dev-feature/upload-mp3`. Refresh that package once the framework changes are published. Retain the
+app's existing access grants and check the audio proxy with old and new names. The original
+`protokronika` checkout remains the reference.
+
+### Upload verification
+
+The Seablast HTTP fixture exercises native uploads with a test processor and an isolated InnoDB table.
+An additional local Chrome check used the working framework sources, transition configuration and
+real audio handler with a test identity, temporary storage and an isolated table. It rejected fake
+audio, converted a silent WAV by drop and picker, verified both MP3s with FFprobe and confirmed
+the replacement after reload. This did not exercise production login, media delivery or deployment.
 
 ## Verification
 

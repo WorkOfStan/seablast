@@ -51,6 +51,7 @@ class AdminModel implements SeablastModelInterface
     public function knowledge(): stdClass
     {
         if ($this->superglobals->server['REQUEST_METHOD'] === 'GET') {
+            $uploadFields = [];
             if (is_null($this->tableContent)) {
                 $table = [];
                 $columns = [];
@@ -63,6 +64,12 @@ class AdminModel implements SeablastModelInterface
                 $table = $knowledge['table'];
                 $columns = $knowledge['columns'];
                 $editable = $knowledge['editable'];
+                Assert::isArray($editable);
+                foreach ($this->adminHelper->getUploadHandlers() as $field => $class) {
+                    if (in_array($field, $editable, true)) {
+                        $uploadFields[$field] = (new $class($this->configuration))->accept();
+                    }
+                }
                 $conditionDetails = $knowledge['conditionDetails'];
                 $deletable = in_array(
                     $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE),
@@ -105,6 +112,7 @@ class AdminModel implements SeablastModelInterface
                     'table' => $table,
                     'deletable' => $deletable,
                     'insertable' => $insertable,
+                    'uploadFields' => $uploadFields,
             ];
         }
         // TODO return 405 instead

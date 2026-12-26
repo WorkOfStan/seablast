@@ -81,6 +81,15 @@ return static function (SeablastConfiguration $SBConfig): void {
             ]
         )
         // Administration page
+        // No upload fields are enabled until the application registers ADMIN_UPLOAD_FIELDS for a table.
+        ->setArrayArrayString(
+            SeablastConstant::APP_MAPPING,
+            '/api/table-upload',
+            [
+                'model' => '\Seablast\Seablast\Admin\ApiTableUploadModel',
+                'roleIds' => '1, 2',
+            ]
+        )
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
             '/api/poseidon', // page slug, i.e. URL representation
