@@ -71,6 +71,9 @@ Do not preseed framework-owned request state: `SB_APP_ROOT_ABSOLUTE_URL`,
 
 ## Route Contract
 
+Reserve `/api/sb/` for framework APIs. Keep the [deprecated aliases](README.md#routing)
+covered by the same default route tests.
+
 Preserve [path normalization, fallbacks, session policy, and parameter validation](README.md#routing).
 Keep integer syntax/range checks before casting; models still enforce domain ranges
 and resource access. New mapping keys require public documentation, application guidance, and tests.
@@ -170,7 +173,7 @@ dispatches Tracy, synchronizes the snapshot, and resolves identity once.
 `requireSession()` needs the controller's bound starter (or an already active
 session); it is not a standalone session initializer for configuration closures or isolated model tests.
 
-`/api/csrf` is an explicit GET bootstrap with `X-Seablast-CSRF: 1` and Fetch Metadata
+`/api/sb/csrf` is an explicit GET bootstrap with `X-Seablast-CSRF: 1` and Fetch Metadata
 checks, no prior token, and forced no-store. Never grant it permissive CORS.
 The browser helper shares concurrent requests, rejects cross-origin bases/redirects,
 and permits retry after failure. Without a CSRF token, `ErrorLogger` must write
@@ -199,9 +202,13 @@ an exception from independent application persistence.
 
 Preserve the [administration contract](README.md#administration): table and column
 checks together, role 1/2 inheritance, literal `id` row keys and updates, and
-grant-based insert/delete controls with the default `/api/table-row` route.
+grant-based insert/delete controls with the default `/api/sb/table-row` route.
 Enforce table, operation, editable-column and CSRF checks in the row API. Keep color values and filter options safe in
 both Latte output and DOM construction; retain escaped invalid-value display.
+
+Preserve [upload-only fields](README.md#uploads-in-admin-cells) across the template and both JSON
+write paths. Keep app processing outside the transaction and follow [rollback and orphan handling](SECURITY.md#admin-cell-uploads).
+Run `AdminUploadTest`, `AdminUploadTemplateTest` and `node tests/admin-upload.test.cjs` for these changes.
 
 ## Under Construction Mode
 

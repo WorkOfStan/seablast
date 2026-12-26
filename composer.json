@@ -43,6 +43,10 @@
             "on-block": true,
             "on-audit": false,
             "reason": "Temporary exception for PHP 7.3 compatibility. Remove when CakePHP provides a patched PHP 7.3-compatible release."
+          },
+          "PKSA-wnqp-rjrq-sm8c": {
+            "on-audit": false,
+            "reason": "Temporarily allow Phinx on PHP 7.4 until patched CakePHP 4.6.7 is available."
           }
         }
       }

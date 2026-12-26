@@ -173,7 +173,10 @@ const token = await getCsrfToken(API_BASE, csrfToken);
 The bridge exposes `window.getCsrfToken`; concurrent calls share one request.
 The helper uses same-origin credentials with redirects disabled.
 
-| `GET /api/csrf` requirement                             | Failure / behavior                                                |
+Apply the same access, CORS and proxy rules to each [deprecated API alias](README.md#routing)
+and its canonical path. Route overrides apply to one path at a time.
+
+| `GET /api/sb/csrf` requirement                          | Failure / behavior                                                |
 | ------------------------------------------------------- | ----------------------------------------------------------------- |
 | Method is GET                                           | Other methods: 405                                                |
 | `X-Seablast-CSRF: 1`                                    | Missing/wrong value: 403                                          |
@@ -198,7 +201,7 @@ overrides for session access/forms and use `required` where needed.
 
 Protected JSON calls and form submissions must supply and validate `csrfToken`
 using the `sb_json` token ID. Session-free pages receive null and must explicitly
-[obtain state/token on interaction](#token-bootstrap-on-interaction). `/api/csrf` is the
+[obtain state/token on interaction](#token-bootstrap-on-interaction). `/api/sb/csrf` is the
 explicit bootstrap exception; do not grant it cross-origin access.
 
 `GenericRestApiJsonModel` requires `REQUEST_METHOD` and validates:
@@ -212,13 +215,43 @@ explicit bootstrap exception; do not grant it cross-origin access.
 
 Test-only `JSON_INPUT` replaces the body and bypasses Content-Type/Content-Length
 checks, but retains byte-size, shape, and CSRF validation. Never configure it for
-production requests. Subclasses may lower `JSON_INPUT_MAX_BYTES` (as `/api/error` does);
+production requests. Subclasses may lower `JSON_INPUT_MAX_BYTES` (as `/api/sb/error` does);
 call `parent::knowledge()` and stop on `httpCode >= 400`. Enforce HTTP methods
 separately. Multipart/ordinary form models validate CSRF manually, without this parser.
 
 JSON output always uses `application/json; charset=utf-8`, including in Tracy
 development mode.
 When upgrading, remove the obsolete `FLAG_DEBUG_JSON` / `SB:debug:json` configuration: JSON-as-HTML diagnostics have been removed without a compatibility alias.
+
+### Admin cell uploads
+
+The [Poseidon upload endpoint](README.md#uploads-in-admin-cells) requires an authenticated administrator
+or editor, `sb_json` CSRF, table visibility, field edit permission and explicit handler registration.
+Each grant covers every record in that table. The server checks the row ID and original reference
+before processing. Configure one canonical table and column spelling across all grants and routes.
+Audit any application-specific writes that could bypass the upload policy.
+
+- PHP parses multipart bodies before the model runs. Bound request size, concurrency, time and
+  temporary storage at the proxy, web server and PHP layers. Allow multipart overhead in
+  `post_max_size`. The endpoint checks upload status, origin, nonzero actual size and `maxBytes()`.
+- Prefer storage outside the web root. For storage inside the web root, block direct HTTP access
+  and script execution in the upload directory. If you rely on Apache `.htaccess`, verify that the
+  server honors the rules and that a direct request for a known test file returns 403 or 404.
+  In either location, restrict filesystem write access to trusted processes.
+- Treat filenames, browser MIME types and `accept()` as untrusted hints. The handler must validate
+  actual content, bound processor time, memory and output, and avoid shell interpolation. Use fresh,
+  exclusive names in private storage. Serve through authorized download routes with safe content headers.
+- `store()` owns cleanup until it returns a unique reference. Throw `InvalidUploadException` for rejected
+  content (422). Other processing failures return a generic 500. Never overwrite an old file or write the
+  target row in a handler. Do not start a transaction on the framework connection.
+- Seablast conditionally updates the matching row in a short InnoDB transaction and verifies the exact
+  value before commit. A stale value gives 409. On definite failure `discard()` must remove only that
+  attempt's new file. Seablast keeps prior files, including on replacement and row deletion.
+  Applications opting into AdminUploadCommitHandlerInterface must verify storage boundaries and
+  remaining references before retiring prior files. Row deletion does not invoke this callback.
+  An interrupted request, cleanup error or uncertain commit can leave an orphan. Reconcile private
+  storage against committed references after a grace period longer than any active upload. Never
+  delete a potentially committed or shared file based only on a failed response.
 
 ## Browser security headers
 
@@ -325,7 +358,7 @@ when a banner shows an error returned by a server.
 `assets/scripts/seablast.js` exports `ErrorLogger`. Create an instance with
 `new ErrorLogger(csrfToken, apiBase)`. Each call to `log(message, severity)`
 writes the message and its severity (default `error`) to the browser's developer
-console. Without a CSRF token, the logger skips the POST to `/api/error` and
+console. Without a CSRF token, the logger skips the POST to `/api/sb/error` and
 does not queue the message for later. With a token, it can also send the report
 through jQuery Ajax.
 

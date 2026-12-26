@@ -127,6 +127,31 @@ class AdminHelper
     }
 
     /**
+     * Resolve the selected table's upload policy independently of grants. Registration never grants access.
+     *
+     * @return array<string, class-string<AdminUploadHandlerInterface>>
+     */
+    public function getUploadHandlers(): array
+    {
+        if (!$this->configuration->exists(SeablastConstant::ADMIN_UPLOAD_FIELDS)) {
+            return [];
+        }
+        $table = $this->configuration->getString(SeablastConstant::APP_SELECTED_TABLE);
+        $byTable = $this->configuration->getArrayArrayString(SeablastConstant::ADMIN_UPLOAD_FIELDS);
+        $handlers = [];
+        foreach ($byTable[$table] ?? [] as $field => $class) {
+            if (
+                !is_string($field) || $field === '' || strcasecmp($field, 'id') === 0
+                || !is_subclass_of($class, AdminUploadHandlerInterface::class)
+            ) {
+                throw new SeablastConfigurationException('Invalid admin upload field or handler.');
+            }
+            $handlers[$field] = $class;
+        }
+        return $handlers;
+    }
+
+    /**
      * Populates SeablastConstant::APP_SELECTED_TABLE by the allowed selected table.
      *
      * @return void
@@ -142,6 +167,15 @@ class AdminHelper
         if (is_string($selectedTable) && in_array($selectedTable, $this->allowedTables, true)) {
             $this->configuration->setString(SeablastConstant::APP_SELECTED_TABLE, $selectedTable);
         }
+    }
+
+    /**
+     * Quote one prefixed table or schema column name, doubling embedded backticks.
+     * Callers must check permissions separately and bind data values as statement parameters.
+     */
+    public static function quoteIdentifier(string $name): string
+    {
+        return '`' . str_replace('`', '``', $name) . '`';
     }
 
     /** @return string[] Editor permissions precede administrator overrides. */

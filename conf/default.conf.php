@@ -56,7 +56,7 @@ return static function (SeablastConfiguration $SBConfig): void {
         // Issue CSRF tokens only when a browser explicitly requests a protected interaction.
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
-            '/api/csrf',
+            '/api/sb/csrf',
             [
                 'model' => '\\Seablast\\Seablast\\Apis\\ApiCsrfTokenModel',
                 'session' => 'auto',
@@ -65,7 +65,7 @@ return static function (SeablastConfiguration $SBConfig): void {
         // Error API is always available (if not overridden)
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
-            '/api/error', // todo demonstrate in SB-dist
+            '/api/sb/error', // todo demonstrate in SB-dist
             [
                 'model' => '\Seablast\Seablast\Apis\ApiErrorModel',
             ]
@@ -81,9 +81,18 @@ return static function (SeablastConfiguration $SBConfig): void {
             ]
         )
         // Administration page
+        // No upload fields are enabled until the application registers ADMIN_UPLOAD_FIELDS for a table.
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
-            '/api/poseidon', // page slug, i.e. URL representation
+            '/api/sb/table-upload',
+            [
+                'model' => '\Seablast\Seablast\Admin\ApiTableUploadModel',
+                'roleIds' => '1, 2',
+            ]
+        )
+        ->setArrayArrayString(
+            SeablastConstant::APP_MAPPING,
+            '/api/sb/poseidon', // page slug, i.e. URL representation
             [
                 'code' => 't', // tablename GET parameter t is required
                 'model' => '\Seablast\Seablast\Admin\ApiTableUpdateModel',
@@ -92,7 +101,7 @@ return static function (SeablastConfiguration $SBConfig): void {
         )
         ->setArrayArrayString(
             SeablastConstant::APP_MAPPING,
-            '/api/table-row',
+            '/api/sb/table-row',
             [
                 'code' => 't',
                 'model' => '\Seablast\Seablast\Admin\ApiTableRowUpdateModel',
@@ -118,4 +127,10 @@ return static function (SeablastConfiguration $SBConfig): void {
         ->setInt(SeablastConstant::USER_ROLE_EDITOR, 2)
         ->setInt(SeablastConstant::USER_ROLE_USER, 3)
     ;
+
+    // Deprecated since 0.2.24. Keep the published paths for clients using earlier releases.
+    $routes = $SBConfig->getArrayArrayString(SeablastConstant::APP_MAPPING);
+    foreach (['csrf', 'error', 'poseidon'] as $name) {
+        $SBConfig->setArrayArrayString(SeablastConstant::APP_MAPPING, '/api/' . $name, $routes['/api/sb/' . $name]);
+    }
 };

@@ -56,7 +56,8 @@ class ApiTableUpdateModel extends GenericRestApiJsonModel
         Debugger::barDump($columns, 'columns');
         // Validate input
         if (
-            empty($cols['edit'] ?? []) || !in_array($this->superglobals->get['key'], $cols['edit']) //
+            empty($cols['edit'] ?? []) || !in_array($this->superglobals->get['key'] ?? null, $cols['edit'], true)
+            || isset($this->adminHelper->getUploadHandlers()[$this->superglobals->get['key']])
             || !isset($this->superglobals->get['id']) || !is_scalar($this->superglobals->get['id']) //
             || (int) $this->superglobals->get['id'] === 0
         ) {

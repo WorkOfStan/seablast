@@ -19,26 +19,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.24] - TBD
+## [0.2.24] - 2026-12-27
 
-feat(admin): Add native Poseidon Boolean controls
+feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 
 ### Added
 
 - Add native Poseidon Boolean controls and an opt-in JSON endpoint for inserting and deleting permitted rows.
+- Add opt-in Poseidon file uploads with per-column application handlers, conflict checks and in-place updates.
+- Support optional application cleanup after a confirmed Poseidon upload commit.
+- Include the exception source file and line in admin upload error logs.
+- Log fixed reasons for upload size, validation, processing and database failures without exposing exception messages.
 
 ### Changed
 
-- Register `/api/table-row` by default so existing admin insert and delete grants enable row writes.
+- Register `/api/sb/table-row` by default so existing admin insert and delete grants enable row writes.
 - Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
-- Document Poseidon row validation and the proposed upload extension in the reconciliation audit.
-- Clarify how administrators can override inherited read-only and editable column lists independently.
+- docs: Clarify how administrators can override inherited read-only and editable column lists independently.
+- Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
+
+### Deprecated
+
+- Deprecate `/api/csrf`, `/api/error` and `/api/poseidon` in favor of `/api/sb/csrf`, `/api/sb/error` and `/api/sb/poseidon`. Keep the old paths as direct aliases.
 
 ### Fixed
 
 - Open the inline editor on the editable cell when a user clicks a child element.
 - Resolve table and column grants independently when only one list exists for a role.
 - Let insert inputs fit their columns so short fields leave more space for long text.
+
+### Security
+
+- Allow Phinx dependency resolution on PHP 7.4 for `PKSA-wnqp-rjrq-sm8c` until a patched CakePHP 4 release is available.
 
 ## [0.2.23] - 2026-12-17
 
@@ -691,7 +703,8 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.24...HEAD?w=1
+[0.2.24]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...v0.2.24?w=1
 [0.2.23]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...v0.2.23?w=1
 [0.2.22]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...v0.2.22?w=1
 [0.2.21]: https://github.com/WorkOfStan/seablast/compare/v0.2.20...v0.2.21?w=1

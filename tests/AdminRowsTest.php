@@ -69,7 +69,7 @@ class AdminRowsTest extends TestCase
                 $this->assertStringContainsString('aria-label="Locked" checked disabled', $html);
                 $this->assertSame(
                     $insert || $delete,
-                    strpos($html, 'data-row-api="https://example.test/books/api/table-row?t=records"') !== false
+                    strpos($html, 'data-row-api="https://example.test/books/api/sb/table-row?t=records"') !== false
                 );
             }
         }
@@ -111,7 +111,16 @@ class AdminRowsTest extends TestCase
             'code' => 't',
             'model' => '\Seablast\Seablast\Admin\ApiTableRowUpdateModel',
             'roleIds' => '1, 2',
-        ], $routes['/api/table-row']);
+        ], $routes['/api/sb/table-row']);
+        $this->assertSame([
+            'model' => '\Seablast\Seablast\Admin\ApiTableUploadModel',
+            'roleIds' => '1, 2',
+        ], $routes['/api/sb/table-upload']);
+        foreach (['csrf', 'error', 'poseidon'] as $name) {
+            $this->assertSame($routes['/api/sb/' . $name], $routes['/api/' . $name]);
+        }
+        $this->assertArrayNotHasKey('/api/table-row', $routes);
+        $this->assertArrayNotHasKey('/api/table-upload', $routes);
         $table = 'adminrows_' . bin2hex(random_bytes(6));
         $view = SeablastConstant::ADMIN_TABLE_VIEW . SeablastConstant::USER_ROLE_EDITOR;
         $edit = SeablastConstant::ADMIN_TABLE_EDIT . SeablastConstant::USER_ROLE_EDITOR;

@@ -48,6 +48,8 @@ class SeablastConstant
      * @var string string prefix for tables with fields available for view for roleId
      */
     public const ADMIN_TABLE_VIEW = 'SB:ADMIN_TABLE_VIEW';
+    /** @var string Table names mapped to column => AdminUploadHandlerInterface class pairs. */
+    public const ADMIN_UPLOAD_FIELDS = 'SB:ADMIN_UPLOAD_FIELDS';
     /**
      * @var string string[] mapping slugs to templates and tables
      */

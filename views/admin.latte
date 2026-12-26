@@ -83,6 +83,37 @@
     .bool-toggle__input:disabled {
         cursor: not-allowed;
     }
+    .admin-upload {
+        outline: 1px dashed #64748b;
+        outline-offset: -4px;
+        padding: 9px;
+        overflow-wrap: anywhere;
+    }
+    .admin-upload.is-dragover, .admin-upload:focus-within {
+        background-color: #e0f2fe;
+        outline: 2px solid #0369a1;
+    }
+    .admin-upload label {
+        display: block;
+        position: relative;
+        color: #075985;
+        text-decoration: underline;
+        width: max-content;
+    }
+    .admin-upload input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .admin-upload input:disabled {
+        cursor: wait;
+    }
+    .admin-upload progress {
+        width: 100%;
+    }
     </style>
 
 <nav n:if="$menu">
@@ -126,11 +157,12 @@
         {var $booleanFields = $configuration->exists('SB:ADMIN_BOOLEAN_FIELDS') ? $configuration->getArrayString('SB:ADMIN_BOOLEAN_FIELDS') : []}
         {var $colorFields = $configuration->exists('SB:ADMIN_COLOR_FIELDS') ? $configuration->getArrayString('SB:ADMIN_COLOR_FIELDS') : []}
         {* The default row endpoint is shared by all tables. Grants determine which controls appear. *}
-        {var $canInsert = !empty($insertable) && $editable}
+        {var $insertColumns = array_diff($editable, array_keys($uploadFields ?? []))}
+        {var $canInsert = !empty($insertable) && $insertColumns}
         {var $insertInId = $canInsert && in_array('id', $columns, true) && !in_array('id', $editable, true)}
         {var $canDelete = !empty($deletable)}
         <div class="table-container">
-            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
+            <table n:if="$columns"{if $canDelete || $canInsert} data-row-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/sb/table-row?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}"{/if}> {* show header for en empty result *}
                 <thead>
                     <tr>
                         {* todo show the activated asc/desc *}
@@ -143,16 +175,29 @@
                         {* todo is row['id'] universal row identification? *}
                         {foreach $row as $key => $value}
                             {var $canEdit = in_array($key, $editable, true)}
+                            {if $canEdit && isset($uploadFields[$key])}
+                            <td class="admin-upload" data-column="{$key}" data-expected="{=json_encode($value)}"
+                                data-upload-api="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/api/sb/table-upload?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&amp;key={rawurlencode($key)}&amp;id={$row['id']}">
+                                <span class="admin-upload-value">{$value}</span>
+                                <label>
+                                    Choose or drop a file
+                                    <input type="file" accept="{$uploadFields[$key]}" aria-label="Upload {$key|capitalize} for row {$row['id']}">
+                                </label>
+                                <progress hidden aria-label="Uploading and processing"></progress>
+                                <span role="status"></span>
+                            </td>
+                            {else}
                             {var $isColor = in_array($key, $colorFields, true)}
                             {var $isBoolean = !$isColor && in_array($key, $booleanFields, true)}
                             {var $color = $isColor ? Seablast\Seablast\Admin\AdminColor::normalize($value) : null}
                             <td data-column="{$key}" class="{if $key === 'id'}fixed-column{/if}{if $canEdit && !$isBoolean} editable{if $isColor} color-edit{/if}{/if}"
-                                {if $canEdit}data-api-parameter="val" data-api="api/poseidon/?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&key={rawurlencode($key)}&id={$row['id']}"{/if}
+                                {if $canEdit}data-api-parameter="val" data-api="api/sb/poseidon/?t={rawurlencode($configuration->getString('SB:APP_SELECTED_TABLE'))}&key={rawurlencode($key)}&id={$row['id']}"{/if}
                                 {if $color !== null}data-admin-color="{$color}"{/if}>{if $isBoolean}
                                 <label class="bool-toggle">
                                     <input type="checkbox" class="bool-toggle__input" aria-label="{$key|capitalize}"{if in_array($value, [1, '1', "\x01"], true)} checked{/if}{if $value === null} data-null{/if}{if !$canEdit} disabled{/if}>
                                 </label>
                             {else}{$value}{/if}</td>
+                            {/if}
                         {/foreach}
                         {* TODO až bude vyřešena localisation pro Seablast, tak button Smazat => Delete *}
                         <td n:if="$canDelete"><button type="button" class="delete-row-button" data-id="{$row['id']}">Delete</button></td>
@@ -161,7 +206,7 @@
                         <td n:foreach="$columns as $column" n:class="$column === 'id' ? 'fixed-column'">
                             {if $insertInId && $column === 'id'}
                                 <button type="button" class="add-row-button">Insert</button>
-                            {elseif in_array($column, $editable, true)}
+                            {elseif in_array($column, $insertColumns, true)}
                                 <input type="text" data-column="{$column}" aria-label="{$column}">
                             {/if}
                         </td>
@@ -181,4 +226,5 @@
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/mit.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script> {* initEditable(); *}
 <script src="https://cdn.jsdelivr.net/gh/e3rd/WebHotkeys@0.9.4/WebHotkeys.js?register" integrity="sha384-VtSHOatDaywsjcaoV86liUBBl28v5GV/w+ee6ls5ZXHWpbjiI2QuMc/r+JEYDILa" crossorigin="anonymous"></script>
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
+<script n:if="!empty($uploadFields) && !empty($table)" defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin-upload.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
 {/block}
