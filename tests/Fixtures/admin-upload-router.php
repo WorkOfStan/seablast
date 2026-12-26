@@ -22,7 +22,7 @@ if (
     exit;
 }
 
-define('APP_DIR', dirname(__DIR__, 2));
+require dirname(__DIR__, 2) . '/defineAppDir.php';
 require APP_DIR . '/vendor/autoload.php';
 
 $log = session_save_path();
