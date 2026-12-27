@@ -16,7 +16,7 @@ use Webmozart\Assert\Assert;
  * Count active pages by user.
  * Route pt/user-pages
  *
- * TODO figure out whether part of it may be in Seablast or it is always app dependent
+ * @deprecated Move the query to an application report before removal in 0.3.0.
  */
 class AdminUserPagesModel implements SeablastModelInterface
 {
@@ -74,25 +74,9 @@ GROUP BY t.owner_id, u.email;"
             $conditionDetails = []; //$knowledge['conditionDetails'];
 
             return (object) [
-                    'menu' => [
-                        //['label' => 'Content', 'link' => 'content'],
-                        [
-                            'label' => 'Uživatelé - stránky',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                            . '/user-pages'
-                        ],
-                        [
-                            'label' => 'User management',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                            . '/poseidon?t=users&condition%5B%5D=4%7C3'
-                        ],
-                        //['label' => 'Language'],
-                        [
-                            'label' => 'Logout',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                            . '/user/?logout'
-                        ]
-                    ],
+                    //['label' => 'Content', 'link' => 'content'],
+                    //['label' => 'Language'],
+                    'menu' => AdminHelper::menu($this->configuration),
                     'content' => ['test'], //$this->adminHelper->allowedTables,
                     'columns' => $columns,
                     'editable' => $editable,

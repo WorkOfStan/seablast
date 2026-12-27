@@ -21,6 +21,7 @@ class SeablastConstant
     /**
      * @var string string[] Compatibility key for an application-defined list of MP3 upload fields.
      * Poseidon reads ADMIN_UPLOAD_FIELDS only. Applications can map this list to handlers there.
+     * @deprecated Use ADMIN_UPLOAD_FIELDS directly. Scheduled for removal in 0.3.0.
      */
     public const ADMIN_DROP_AUDIO_FIELDS = 'SB:ADMIN_DROP_AUDIO_FIELDS';
     /**
@@ -31,6 +32,8 @@ class SeablastConstant
      * @var string bool flag whether to send emails to admin
      */
     public const ADMIN_MAIL_ENABLED = 'SB:ADMIN_MAIL:ENABLED';
+    /** @var string list<array<string>>Ordered map of navigation labels to application-relative paths. */
+    public const ADMIN_MENU = 'SB:ADMIN_MENU';
     /**
      * @var string string prefix for tables with DELETE row allowed for edit for roleId
      */

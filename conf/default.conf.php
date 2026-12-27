@@ -45,6 +45,10 @@ return static function (SeablastConfiguration $SBConfig): void {
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_CLIENT_PER_MINUTE, 20)
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_APP_PER_MINUTE, 100)
         ->setInt(SeablastConstant::SB_CLIENT_ERROR_APP_PER_HOUR, 1000)
+        ->setArrayString(SeablastConstant::ADMIN_MENU, [
+            'User management' => '/poseidon?t=users&condition%5B%5D=4%7C3',
+            'Logout' => '/user/?logout',
+        ])
         ->setInt(SeablastConstant::ADMIN_TABLE_MAX_ROWS, 250)
         // Database
         // Does not have to be 'testing' expected by the automatic GitHub tests as environment is set in the unit tests

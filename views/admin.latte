@@ -122,6 +122,23 @@
         <li n:foreach="$menu as $menuItem"><a href="{$menuItem['link']}">{$menuItem['label']}</a></li>
     </ul>
 </nav>
+{if isset($reportTitle)}
+<section class="admin-report">
+    <h1>{$reportTitle}</h1>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr><th n:foreach="$columns as $column" scope="col">{$column|capitalize}</th></tr>
+            </thead>
+            <tbody>
+                <tr n:foreach="$table as $row">
+                    <td n:foreach="$columns as $column">{$row[$column] ?? ''}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{else}
 <div n:if="!$content" class="content">Žádné tabulky k náhledu</div>
 <div n:if="$content" class="content">
     <aside>
@@ -220,11 +237,14 @@
         </div>
     </main>
 </div>
+{/if}
 {/block}
 {block script}
+{if !isset($reportTitle)}
 {* scripts using seablast objects MUST use defer, so that the expected objects are already defined *}
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/mit.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script> {* initEditable(); *}
 <script src="https://cdn.jsdelivr.net/gh/e3rd/WebHotkeys@0.9.4/WebHotkeys.js?register" integrity="sha384-VtSHOatDaywsjcaoV86liUBBl28v5GV/w+ee6ls5ZXHWpbjiI2QuMc/r+JEYDILa" crossorigin="anonymous"></script>
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
 <script n:if="!empty($uploadFields) && !empty($table)" defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin-upload.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
+{/if}
 {/block}

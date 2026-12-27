@@ -351,13 +351,38 @@ Send `val` as a JSON string, including for numeric columns; non-color values are
 trimmed and checked against supported SQL column types. Color validation occurs
 before trimming, so whitespace around a color is rejected.
 Updates target a literal `id` column using a nonzero integer-cast ID; arbitrary or
-composite primary keys are unsupported. Override opinionated menu links such as
-`/user-pages` and `/user/?logout` if absent in your app. Some UI text is Czech<!-- TODO localization -->.
+composite primary keys are unsupported. Some UI text is Czech<!-- TODO localization -->.
 
-To use [AdminUserPagesModel](src/Admin/AdminUserPagesModel.php), register `/user-pages` in your
-application and restrict access to users permitted to see email addresses and item counts.
-The report expects `users` with `id` and `email`, and `items` with `id`, `owner_id`, `parent_id`,
-`active`, `metadata_image` and `metadata_text`. Both tables use the configured database prefix.
+#### Administration menu and reports
+
+Replace the ordered menu in application configuration. Paths start with a single slash and
+resolve under the application root, including subdirectories. An empty map hides the menu.
+The defaults link to user management and logout. Add any previously used /user-pages link explicitly.
+Register each route separately and restrict access to its intended roles. Menu visibility grants no access.
+
+```php
+$SBConfig->setArrayString(SeablastConstant::ADMIN_MENU, [
+    'Tables' => '/poseidon',
+    'Totals' => '/totals?period=month',
+]);
+```
+
+For a read-only report, map the application model to the admin template. Return the following
+from its knowledge() method after authorizing the request. The presence of reportTitle selects
+read-only mode. Columns select and order the displayed keys. Empty tables retain their headings.
+
+```php
+return (object) [
+    'menu' => \Seablast\Seablast\Admin\AdminHelper::menu($this->configuration),
+    'reportTitle' => 'Totals',
+    'columns' => ['category', 'count'],
+    'table' => [['category' => 'Books', 'count' => 12]],
+];
+```
+
+AdminUserPagesModel and ADMIN_DROP_AUDIO_FIELDS are deprecated for removal in 0.3.0.
+Move report queries and their access rules into your application and map upload handlers
+directly through [ADMIN_UPLOAD_FIELDS](#uploads-in-admin-cells).
 
 #### Automatically detected boolean fields
 
