@@ -19,7 +19,8 @@ class SeablastConstant
      */
     public const ADMIN_COLOR_FIELDS = 'SB:ADMIN_COLOR_FIELDS';
     /**
-     * @var string string[] list of fields that might contain mp3 to upload
+     * @var string string[] Compatibility key for an application-defined list of MP3 upload fields.
+     * Poseidon reads ADMIN_UPLOAD_FIELDS only. Applications can map this list to handlers there.
      */
     public const ADMIN_DROP_AUDIO_FIELDS = 'SB:ADMIN_DROP_AUDIO_FIELDS';
     /**

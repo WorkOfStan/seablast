@@ -149,6 +149,9 @@ See [parser errors, test overrides, and the token-bootstrap exception](SECURITY.
 
 For Poseidon, use [per-column upload handlers](README.md#uploads-in-admin-cells) with the
 [storage and recovery contract](SECURITY.md#admin-cell-uploads). Seablast owns the row write.
+Deploy Seablast PHP, Latte templates and browser assets from the same revision together.
+If you override the admin template, update its upload markup and script references before
+enabling uploads.
 
 `Superglobals` wraps GET, POST, SERVER, and SESSION, plus cookie names with
 nonempty string values (not their secret values).
