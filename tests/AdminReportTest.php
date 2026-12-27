@@ -56,8 +56,10 @@ final class AdminReportTest extends TestCase
         $params['table'] = [['name' => '<script>bad</script>', 'extra' => 'private-column']];
         $html = $engine->renderToString($template, $params);
         self::assertStringContainsString('&lt;script&gt;bad&lt;/script&gt;', $html);
-        foreach (['private-column', 'data-api=', 'data-row-api', 'admin-upload.js', 'admin.js?', 'class="table-order"',
-            'id="condition-container"', '<aside>', 'class="delete-row-button"', 'class="add-row-button"'] as $marker) {
+        foreach (
+            ['private-column', 'data-api=', 'data-row-api', 'admin-upload.js', 'admin.js?', 'class="table-order"',
+            'id="condition-container"', '<aside>', 'class="delete-row-button"', 'class="add-row-button"'] as $marker
+        ) {
             self::assertStringNotContainsString($marker, $html);
         }
     }
