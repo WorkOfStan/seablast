@@ -71,7 +71,10 @@ class ErrorLogger {
         throw new Error(response.statusText || String(response.status));
       }
       if (response.status !== 204) {
-        console.log("Error sent successfully to be logged", await response.json());
+        console.log(
+          "Error sent successfully to be logged",
+          await response.json(),
+        );
       }
     } catch (error) {
       console.error("Error sending data of error: " + this.errorCount, error);

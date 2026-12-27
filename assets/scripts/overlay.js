@@ -56,7 +56,9 @@ export class Overlay {
     this.currentText = element.textContent;
     //console.log("currentText", this.currentText); // debug
     // Detect editor type
-    this.editorType = element.classList.contains("color-edit") ? "color" : "text";
+    this.editorType = element.classList.contains("color-edit")
+      ? "color"
+      : "text";
     this.editorSelector =
       this.editorType === "color"
         ? "input#overlayColorInput"

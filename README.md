@@ -228,6 +228,7 @@ bundled version. Check the override itself when unexpected default content appea
 ## Administration
 
 <!-- Keep links to the former README sections working. -->
+
 <a id="core-concepts"></a>
 <a id="1-granting-table-access-to-a-role"></a>
 <a id="2-defining-viewable-columns-read-only"></a>

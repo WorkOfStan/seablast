@@ -9,14 +9,14 @@ Instructions for agents maintaining `seablast/seablast`. For application work, u
 
 Read the relevant canonical contract before editing; update it when behavior changes.
 
-| Topic                                                                  | Canonical document                           |
-| ---------------------------------------------------------------------- | -------------------------------------------- |
-| Public installation, configuration, routing and responses               | [README.md](README.md)                       |
-| Poseidon permissions, editing, reports and uploads                      | [Administration](src/Admin/ADMINISTRATION.md) |
-| Trust boundaries, sessions, CSRF, headers, deployment                  | [SECURITY.md](SECURITY.md)                   |
-| Application setup, integration, migration                              | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md) |
-| Component responsibilities and request flow                            | [src/README.md](src/README.md)               |
-| Maintainer constraints, pitfalls, validation                           | This file                                    |
+| Topic                                                     | Canonical document                            |
+| --------------------------------------------------------- | --------------------------------------------- |
+| Public installation, configuration, routing and responses | [README.md](README.md)                        |
+| Poseidon permissions, editing, reports and uploads        | [Administration](src/Admin/ADMINISTRATION.md) |
+| Trust boundaries, sessions, CSRF, headers, deployment     | [SECURITY.md](SECURITY.md)                    |
+| Application setup, integration, migration                 | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md)  |
+| Component responsibilities and request flow               | [src/README.md](src/README.md)                |
+| Maintainer constraints, pitfalls, validation              | This file                                     |
 
 ## Development Conventions
 

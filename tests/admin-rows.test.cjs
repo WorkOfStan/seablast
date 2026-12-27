@@ -56,7 +56,8 @@ vm.runInNewContext(fs.readFileSync(path.join(scripts, "admin.js"), "utf8"), {
 
 async function main() {
   const location = context.window.location;
-  location.href = "https://example.test/books?t=items&order=a1,d2&condition[]=0%7Ca";
+  location.href =
+    "https://example.test/books?t=items&order=a1,d2&condition[]=0%7Ca";
   handlers.get(".table-order").call({ dataset: { order: "d1" } });
   const params = new URL(location.href).searchParams;
   assert.equal(params.get("order"), "d1,d2");

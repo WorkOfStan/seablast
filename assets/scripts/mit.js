@@ -48,7 +48,9 @@
     // The overlay.create function is only called when an element with the .editable class and both
     // data-api-parameter and data-api attributes is clicked.
     document.body.addEventListener("click", (event) => {
-      const cell = event.target.closest(".editable[data-api-parameter][data-api]");
+      const cell = event.target.closest(
+        ".editable[data-api-parameter][data-api]",
+      );
       if (cell) overlay.create(cell);
     });
   }
