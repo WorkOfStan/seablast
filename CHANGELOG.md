@@ -30,6 +30,7 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - Support optional application cleanup after a confirmed Poseidon upload commit.
 - Include the exception source file and line in admin upload error logs.
 - Log fixed reasons for upload size, validation, processing and database failures without exposing exception messages.
+- Add configurable Poseidon navigation and read-only application reports.
 
 ### Changed
 
@@ -38,10 +39,12 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - docs: Clarify how administrators can override inherited read-only and editable column lists independently.
 - Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
 - Consolidate Poseidon guidance on row validation, user reports and upload deployment into the main guides.
+- Move the /user-pages menu entry to application configuration.
 
 ### Deprecated
 
 - Deprecate `/api/csrf`, `/api/error` and `/api/poseidon` in favor of `/api/sb/csrf`, `/api/sb/error` and `/api/sb/poseidon`. Keep the old paths as direct aliases.
+- Deprecate AdminUserPagesModel and ADMIN_DROP_AUDIO_FIELDS for removal in 0.3.0.
 
 ### Fixed
 

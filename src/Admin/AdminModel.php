@@ -86,25 +86,8 @@ class AdminModel implements SeablastModelInterface
             }
 
             return (object) [
-                    'menu' => [
-                        //['label' => 'Content', 'link' => 'content'],
-                        [
-                            'label' => 'Uživatelé - stránky',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                             . '/user-pages'
-                        ],
-                        [
-                            'label' => 'User management',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                             . '/poseidon?t=users&condition%5B%5D=4%7C3'
-                        ],
-                        //['label' => 'Language'],
-                        [
-                            'label' => 'Logout',
-                            'link' => $this->configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL) //
-                            . '/user/?logout'
-                        ]
-                    ],
+                    //['label' => 'Content', 'link' => 'content'],
+                    'menu' => AdminHelper::menu($this->configuration),
                     'content' => $this->adminHelper->allowedTables,
                     'columns' => $columns,
                     'editable' => $editable,

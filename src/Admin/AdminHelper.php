@@ -152,6 +152,31 @@ class AdminHelper
     }
 
     /**
+     * Build navigation for Poseidon and application reports. Routes enforce their own permissions.
+     *
+     * @return list<array{label: string, link: string}>
+     */
+    public static function menu(SeablastConfiguration $configuration): array
+    {
+        if (!$configuration->exists(SeablastConstant::ADMIN_MENU)) {
+            return [];
+        }
+        $root = rtrim($configuration->getString(SeablastConstant::SB_APP_ROOT_ABSOLUTE_URL), '/');
+        $menu = [];
+        foreach ($configuration->getArrayString(SeablastConstant::ADMIN_MENU) as $label => $path) {
+            if (
+                trim((string) $label) === ''
+                || !preg_match('~\A/(?!/)[^\\\\\x00-\x20\x7f]*\z~', $path)
+                || preg_match('~/(?:\.|%2e){1,2}(?:/|$)~i', substr($path, 0, strcspn($path, '?#')))
+            ) {
+                throw new SeablastConfigurationException('Expected an admin menu label and application-relative path.');
+            }
+            $menu[] = ['label' => (string) $label, 'link' => $root . $path];
+        }
+        return $menu;
+    }
+
+    /**
      * Populates SeablastConstant::APP_SELECTED_TABLE by the allowed selected table.
      *
      * @return void
