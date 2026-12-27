@@ -319,13 +319,24 @@ $SBConfig->addArrayString(SeablastConstant::ADMIN_TABLE_DELETE_ROW . SeablastCon
 The endpoint requires table view access, the operation's table grant,
 and an `sb_json` CSRF token. Use JSON and pass the table as `?t=table`.
 
-- **POST** accepts `csrfToken` and at least one editable column. Omit optional fields to use their
-  database defaults. The insert form omits empty inputs. API clients can explicitly send an empty
-  string or SQL `NULL` for a compatible field. Omit auto-increment and generated columns.
-  Configured colors must pass the same validation as inline edits.
+- **POST** requires `csrfToken` and at least one editable, non-upload column. Fields outside that
+  set return 403. The insert form omits empty inputs and preserves whitespace in nonempty inputs.
+  Omit optional fields to use database defaults. API clients can send `""` or JSON `null` explicitly
+  for columns that accept an empty string or SQL `NULL`.
 - **DELETE** accepts `csrfToken` and a nonzero decimal integer `id` within PHP's integer range.
   The page asks for confirmation. Review foreign keys before granting this permission because
-  the database applies cascading deletes. A missing row returns 404 and a constraint conflict returns 409.
+  the database applies cascading deletes. A missing row returns 404.
+
+Before granting insert access, check all required columns, including those outside the edit grant.
+A missing required value returns 400 even if the user cannot edit that column. See the
+[special handling for upload fields](#uploads-in-admin-cells). Omit auto-increment and generated
+columns. For example, supply `quantity` and `unit_price` and let the database assign `id` and compute
+`total` as `quantity * unit_price`. Explicit values for database-managed columns are rejected.
+
+Invalid integer or numeric input returns 400 even when the column has a default. Only `0` and `1`
+are supported for `BIT(1)`. Configured colors follow the same rules as inline edits. For both
+operations, database data errors (SQLSTATE class 22) return 400 and integrity constraint
+conflicts (class 23) return 409.
 
 The selected table is `?t=table`; filters repeat `condition[]=columnIndex|value`,
 ordering uses `order=a0,d2`, and results are capped at 250 rows by default without
@@ -341,7 +352,12 @@ trimmed and checked against supported SQL column types. Color validation occurs
 before trimming, so whitespace around a color is rejected.
 Updates target a literal `id` column using a nonzero integer-cast ID; arbitrary or
 composite primary keys are unsupported. Override opinionated menu links such as
-`/user-pages` and `/user/?logout` if absent in your app; some UI text is Czech<!-- TODO localization -->.
+`/user-pages` and `/user/?logout` if absent in your app. Some UI text is Czech<!-- TODO localization -->.
+
+To use [AdminUserPagesModel](src/Admin/AdminUserPagesModel.php), register `/user-pages` in your
+application and restrict access to users permitted to see email addresses and item counts.
+The report expects `users` with `id` and `email`, and `items` with `id`, `owner_id`, `parent_id`,
+`active`, `metadata_image` and `metadata_text`. Both tables use the configured database prefix.
 
 #### Automatically detected boolean fields
 
@@ -376,6 +392,10 @@ This feature applies to all fields with the same name across all tables (field n
 ```
 
 #### Uploads in admin cells
+
+Poseidon uses one multipart request so the browser never needs to submit a filename in a second
+write. The application validates and stores the file using its own tools. Seablast checks permissions
+and saves the returned reference only if the cell still contains the expected value.
 
 Register a handler for each upload-only column of an existing InnoDB table. Use exact schema names,
 a unique integer `id` and a text column large enough for the returned reference. Grant table access

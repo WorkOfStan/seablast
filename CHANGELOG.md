@@ -37,6 +37,7 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - Place Insert in the sticky read-only ID cell and center Boolean checkboxes with a larger click target.
 - docs: Clarify how administrators can override inherited read-only and editable column lists independently.
 - Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
+- Consolidate Poseidon guidance on row validation, user reports and upload deployment into the main guides.
 
 ### Deprecated
 
