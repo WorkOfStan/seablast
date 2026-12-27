@@ -40,7 +40,7 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
 - Consolidate Poseidon guidance on row validation, user reports and upload deployment into the main guides.
 - Move the /user-pages menu entry to application configuration.
-- Move inline admin styles to the versioned `assets/styles/admin.css` stylesheet.
+- Move inline admin styles to the versioned `assets/styles/admin.css` style sheet.
 - Replace jQuery with native browser APIs for Poseidon, error reporting, banners, social login and mobile navigation.
 - Move the Poseidon administration reference to [src/Admin/ADMINISTRATION.md](src/Admin/ADMINISTRATION.md).
 
