@@ -12,6 +12,7 @@ class Element {
     this.textContent = "";
     this.rect = { top: 0, height: 50 };
     this.classList = {
+      toggle: (name, enabled) => this.toggleClass(name, enabled),
       add: (name) => this.toggleClass(name, true),
       remove: (name) => this.toggleClass(name, false),
     };
@@ -58,12 +59,6 @@ class Element {
 const container = new Element("div");
 const floatingContainer = new Element("div");
 const timers = [];
-const jquery = (element) => ({
-  toggleClass: (name, enabled) => element.toggleClass(name, enabled),
-});
-jquery.each = (values, callback) => {
-  values.forEach((value, index) => callback(index, value));
-};
 const context = vm.createContext({
   document: {
     createElement: (tagName) => new Element(tagName),
@@ -78,7 +73,6 @@ const context = vm.createContext({
   },
   window: { scrollY: 0, innerHeight: 800 },
   setTimeout: (callback, delay) => timers.push({ callback, delay }),
-  $: jquery,
 });
 const source = fs
   .readFileSync(path.join(__dirname, "../assets/scripts/seablast.js"), "utf8")

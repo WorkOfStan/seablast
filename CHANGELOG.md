@@ -40,11 +40,15 @@ feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 - Move bundled API calls to `/api/sb/` and register uploads at `/api/sb/table-upload`.
 - Consolidate Poseidon guidance on row validation, user reports and upload deployment into the main guides.
 - Move the /user-pages menu entry to application configuration.
+- Move inline admin styles to the versioned `assets/styles/admin.css` style sheet.
+- Replace jQuery with native browser APIs for Poseidon, error reporting, banners, social login and mobile navigation.
+- Move the Poseidon administration reference to [src/Admin/ADMINISTRATION.md](src/Admin/ADMINISTRATION.md).
 
 ### Deprecated
 
 - Deprecate `/api/csrf`, `/api/error` and `/api/poseidon` in favor of `/api/sb/csrf`, `/api/sb/error` and `/api/sb/poseidon`. Keep the old paths as direct aliases.
 - Deprecate AdminUserPagesModel and ADMIN_DROP_AUDIO_FIELDS for removal in 0.3.0.
+- Deprecate relying on BlueprintWeb's jQuery include in application scripts. Keep it for legacy apps and optional ULS.
 
 ### Fixed
 

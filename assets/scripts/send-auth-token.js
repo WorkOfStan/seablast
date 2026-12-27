@@ -1,5 +1,5 @@
 "use strict";
-/* global $, API_BASE, csrfToken, flags */
+/* global API_BASE, csrfToken, flags */
 // expected by plugin Seablast\Auth
 // expects environment.js and seablast.js
 
@@ -10,7 +10,7 @@
  *
  * @returns {void}
  */
-$(() => {
+(() => {
   /** @type import('./environment.js').Environment */
   const env = {
     API_BASE,
@@ -72,4 +72,4 @@ $(() => {
         }
       });
   };
-});
+})();

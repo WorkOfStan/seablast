@@ -52,4 +52,8 @@ footer {
   nav ul {
     display: none;
   }
+
+  #hamburger-menu[data-sb-menu][aria-expanded="true"] + #menu {
+    display: block;
+  }
 }

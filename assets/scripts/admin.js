@@ -1,23 +1,28 @@
 "use strict";
-/* global $, API_BASE, csrfToken */
+/* global API_BASE, csrfToken */
 
-$(document).ready(function () {
-  $(".table-order").click(function () {
-    //get order + init element data-order => refresh page
-    //incl. all conditions
-    // Get the clicked element's data-pair attribute
-    let pair = $(this).data("order"); // Example: "a1", "d2", etc.
+// Loaded with defer, including on the table selection page.
+(() => {
+  function bind(selector, event, handler) {
+    document.querySelectorAll(selector).forEach((element) => {
+      element.addEventListener(event, handler);
+    });
+  }
+
+  bind(".table-order", "click", function () {
+    // Refresh with the clicked sort order and keep all current conditions.
+    const pair = this.dataset.order; // Example: "a1", "d2", etc.
 
     // Parse the current URL to get the query parameters
-    let url = new URL(window.location.href);
-    let params = new URLSearchParams(url.search);
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams(url.search);
 
     // Get the existing "order" parameter, if available
-    let order = params.get("order");
+    const order = params.get("order");
     let orderArray = order ? order.split(",") : [];
 
     // Extract the number from the clicked pair (e.g., "1" from "a1")
-    let number = pair.slice(1);
+    const number = pair.slice(1);
 
     // Remove any existing entries for this number from the order array
     orderArray = orderArray.filter((entry) => entry.slice(1) !== number);
@@ -32,7 +37,7 @@ $(document).ready(function () {
     window.location.href = url.origin + url.pathname + "?" + params.toString();
   });
 
-  const conditionContainer = $("#condition-container"); // Container for conditions
+  const conditionContainer = document.getElementById("condition-container"); // Container for conditions
 
   // Function to add a new condition
   function addCondition() {
@@ -45,7 +50,7 @@ $(document).ready(function () {
     placeholder.value = "";
     placeholder.textContent = "-- Select Column --";
     select.appendChild(placeholder);
-    const columns = JSON.parse(conditionContainer[0].dataset.columns);
+    const columns = JSON.parse(conditionContainer.dataset.columns);
     Object.entries(columns).forEach(([index, column]) => {
       const option = document.createElement("option");
       option.value = index;
@@ -67,23 +72,26 @@ $(document).ready(function () {
 
   // Function to remove a condition
   function removeCondition(event) {
-    $(event.target).closest(".condition-group").remove();
+    const button = event.target.closest(".remove-condition");
+    button?.closest(".condition-group")?.remove();
   }
 
   // Add a new condition when "Add Condition" is clicked
-  $("#add-condition").on("click", addCondition);
+  document
+    .getElementById("add-condition")
+    ?.addEventListener("click", addCondition);
 
   // Remove condition when "Remove" button is clicked
-  conditionContainer.on("click", ".remove-condition", removeCondition);
+  conditionContainer?.addEventListener("click", removeCondition);
 
   // Function to collect all conditions and update the URL
   function updateConditionsInURL() {
-    var conditions = []; // Array to hold formatted conditions
+    const conditions = []; // Array to hold formatted conditions
 
     // Loop through each condition group
-    $(".condition-group").each(function () {
-      var index = $(this).find(".condition-index").val(); // Get selected index
-      var rule = $(this).find(".condition-rule").val(); // Get the rule input value
+    conditionContainer.querySelectorAll(".condition-group").forEach((group) => {
+      const index = group.querySelector(".condition-index").value; // Get selected index
+      const rule = group.querySelector(".condition-rule").value; // Get the rule input value
 
       if (index && rule) {
         conditions.push(index + "|" + rule); // Format as "condition-index|condition-rule"
@@ -91,8 +99,8 @@ $(document).ready(function () {
     });
 
     // Get the current URL
-    var url = new URL(window.location.href);
-    var params = new URLSearchParams(url.search);
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams(url.search);
 
     // Remove existing `condition[]` parameters
     params.delete("condition[]");
@@ -107,7 +115,9 @@ $(document).ready(function () {
   }
 
   // Example: Trigger the update when a button is clicked
-  $("#update-conditions").on("click", updateConditionsInURL);
+  document
+    .getElementById("update-conditions")
+    ?.addEventListener("click", updateConditionsInURL);
 
   async function write(url, method, fields) {
     const response = await fetch(url, {
@@ -128,7 +138,7 @@ $(document).ready(function () {
     .forEach((input) => {
       input.indeterminate = true;
     });
-  $("td[data-api] .bool-toggle__input").on("change", async function () {
+  bind("td[data-api] .bool-toggle__input", "change", async function () {
     const checked = this.checked;
     this.disabled = true;
     try {
@@ -146,7 +156,7 @@ $(document).ready(function () {
     }
   });
 
-  $(".add-row-button").on("click", async function () {
+  bind(".add-row-button", "click", async function () {
     const table = this.closest("table");
     const fields = Object.create(null);
     for (const input of table.querySelectorAll(".add-row input[data-column]")) {
@@ -162,7 +172,7 @@ $(document).ready(function () {
     }
   });
 
-  $(".delete-row-button").on("click", async function () {
+  bind(".delete-row-button", "click", async function () {
     if (!window.confirm("Delete this row?")) return;
     this.disabled = true;
     try {
@@ -175,4 +185,4 @@ $(document).ready(function () {
       window.alert(error.message);
     }
   });
-});
+})();

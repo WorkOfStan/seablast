@@ -225,7 +225,7 @@ When upgrading, remove the obsolete `FLAG_DEBUG_JSON` / `SB:debug:json` configur
 
 ### Admin cell uploads
 
-The [Poseidon upload endpoint](README.md#uploads-in-admin-cells) requires an authenticated administrator
+The [Poseidon upload endpoint](src/Admin/ADMINISTRATION.md#uploads-in-admin-cells) requires an authenticated administrator
 or editor, `sb_json` CSRF, table visibility, field edit permission and explicit handler registration.
 Each grant covers every record in that table. The server checks the row ID and original reference
 before processing. Configure one canonical table and column spelling across all grants and routes.
@@ -360,7 +360,7 @@ when a banner shows an error returned by a server.
 writes the message and its severity (default `error`) to the browser's developer
 console. Without a CSRF token, the logger skips the POST to `/api/sb/error` and
 does not queue the message for later. With a token, it can also send the report
-through jQuery Ajax.
+through a same-origin Fetch request that rejects redirects.
 
 ### Report format
 

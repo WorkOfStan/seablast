@@ -9,13 +9,14 @@ Instructions for agents maintaining `seablast/seablast`. For application work, u
 
 Read the relevant canonical contract before editing; update it when behavior changes.
 
-| Topic                                                                  | Canonical document                           |
-| ---------------------------------------------------------------------- | -------------------------------------------- |
-| Public installation, configuration, routing, responses, administration | [README.md](README.md)                       |
-| Trust boundaries, sessions, CSRF, headers, deployment                  | [SECURITY.md](SECURITY.md)                   |
-| Application setup, integration, migration                              | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md) |
-| Component responsibilities and request flow                            | [src/README.md](src/README.md)               |
-| Maintainer constraints, pitfalls, validation                           | This file                                    |
+| Topic                                                     | Canonical document                            |
+| --------------------------------------------------------- | --------------------------------------------- |
+| Public installation, configuration, routing and responses | [README.md](README.md)                        |
+| Poseidon permissions, editing, reports and uploads        | [Administration](src/Admin/ADMINISTRATION.md) |
+| Trust boundaries, sessions, CSRF, headers, deployment     | [SECURITY.md](SECURITY.md)                    |
+| Application setup, integration, migration                 | [AGENT-STARTER-KIT.md](AGENT-STARTER-KIT.md)  |
+| Component responsibilities and request flow               | [src/README.md](src/README.md)                |
+| Maintainer constraints, pitfalls, validation              | This file                                     |
 
 ## Development Conventions
 
@@ -109,7 +110,9 @@ modes or restore JSON-as-HTML diagnostics. Test custom working directories and i
 Applications must define `SB_WEB_FORCE_ASSET_VERSION`; defaults do not supply it.
 Direct layout renders also need `$configuration`, `$csrfToken` (possibly null),
 and `SB_APP_ROOT_ABSOLUTE_URL`, which the normal controller populates.
-Preserve the jQuery/bridge loading order and optional i18n includes. The JavaScript
+Preserve the deprecated jQuery include before the bridge for legacy apps and optional i18n/ULS.
+Keep core scripts independent of jQuery and use native DOM elements in browser components.
+The JavaScript
 `flags` array exposes only explicitly selected, enabled flags, not every flag.
 
 ### Template CDN Security
@@ -200,15 +203,15 @@ an exception from independent application persistence.
 <a id="color-field-security"></a>
 <a id="important-admin-caveats"></a>
 
-Preserve the [administration contract](README.md#administration): table and column
+Preserve the [administration contract](src/Admin/ADMINISTRATION.md): table and column
 checks together, role 1/2 inheritance, literal `id` row keys and updates, and
 grant-based insert/delete controls with the default `/api/sb/table-row` route.
 Enforce table, operation, editable-column and CSRF checks in the row API. Keep color values and filter options safe in
 both Latte output and DOM construction; retain escaped invalid-value display.
 
-Keep application report queries and routes downstream. Use [the shared menu and report contract](README.md#administration-menu-and-reports)
+Keep application report queries and routes downstream. Use [the shared menu and report contract](src/Admin/ADMINISTRATION.md#administration-menu-and-reports)
 and test both ordinary tables and read-only reports with AdminReportTest and AdminRowsTest.
-Preserve [upload-only fields](README.md#uploads-in-admin-cells) across the template and both JSON
+Preserve [upload-only fields](src/Admin/ADMINISTRATION.md#uploads-in-admin-cells) across the template and both JSON
 write paths. Keep app processing outside the transaction and follow [rollback and orphan handling](SECURITY.md#admin-cell-uploads).
 Run `AdminUploadTest`, `AdminUploadTemplateTest` and `node tests/admin-upload.test.cjs` for these changes.
 

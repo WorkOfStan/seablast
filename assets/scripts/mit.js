@@ -22,13 +22,13 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-/* global $, API_BASE, csrfToken, flags */
+/* global BannerManager, Overlay, API_BASE, csrfToken, flags */
 
 //import { Overlay } from "./Overlay.js";
 //import { BannerManager } from "./seablast.js";
 // ES module seablast-bridge.js expected
 
-$(() => {
+(() => {
   /** @type import('environment.js').Environment */
   const env = {
     API_BASE,
@@ -47,8 +47,11 @@ $(() => {
     // Delegate event if .editable elements are dynamic.
     // The overlay.create function is only called when an element with the .editable class and both
     // data-api-parameter and data-api attributes is clicked.
-    $("body").on("click", ".editable[data-api-parameter][data-api]", (e) =>
-      overlay.create($(e.currentTarget)),
-    );
+    document.body.addEventListener("click", (event) => {
+      const cell = event.target.closest(
+        ".editable[data-api-parameter][data-api]",
+      );
+      if (cell) overlay.create(cell);
+    });
   }
-});
+})();

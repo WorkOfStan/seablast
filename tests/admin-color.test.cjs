@@ -69,9 +69,6 @@ const admin = fs.readFileSync(
   path.join(root, "assets/scripts/admin.js"),
   "utf8",
 );
-const start = admin.indexOf("function addCondition()");
-const end = admin.indexOf("// Function to remove a condition", start);
-assert.ok(start > 0 && end > start);
 const groups = [];
 function element(tag) {
   return {
@@ -88,19 +85,34 @@ function element(tag) {
     },
   };
 }
-const dom = vm.createContext({
-  document: { createElement: element },
-  conditionContainer: {
-    0: { dataset: { columns } },
-    append(group) {
-      groups.push(group);
+const handlers = new Map();
+const location = {
+  href: "https://example.test/admin?t=items&order=a1&condition[]=old",
+};
+const container = {
+  dataset: { columns },
+  append(group) {
+    groups.push(group);
+  },
+  addEventListener: (event, handler) => handlers.set("remove", handler),
+  querySelectorAll: () => groups,
+};
+vm.runInNewContext(admin, {
+  URL,
+  URLSearchParams,
+  window: { location },
+  document: {
+    createElement: element,
+    querySelectorAll: () => [],
+    getElementById(id) {
+      return id === "condition-container"
+        ? container
+        : { addEventListener: (event, handler) => handlers.set(id, handler) };
     },
   },
 });
-vm.runInContext(
-  admin.slice(start, end) + "\naddCondition(); addCondition();",
-  dom,
-);
+handlers.get("add-condition")();
+handlers.get("add-condition")();
 assert.equal(groups.length, 2);
 const select = groups[0].children[0];
 assert.equal(select.children.length, 3);
@@ -111,4 +123,27 @@ assert.equal(
 assert.equal(select.children[2].value, "1");
 assert.equal(groups[0].children[1].className, "condition-rule");
 assert.equal(groups[0].children[2].className, "remove-condition");
+handlers.get("remove")({ target: { closest: () => null } });
+assert.equal(groups.length, 2);
+handlers.get("remove")({
+  target: {
+    closest(selector) {
+      assert.equal(selector, ".remove-condition");
+      return {
+        closest(group) {
+          assert.equal(group, ".condition-group");
+          return { remove: () => groups.pop() };
+        },
+      };
+    },
+  },
+});
+assert.equal(groups.length, 1);
+groups[0].querySelector = (selector) =>
+  selector === ".condition-index" ? { value: "0" } : { value: "a & b" };
+handlers.get("update-conditions")();
+const params = new URL(location.href).searchParams;
+assert.deepEqual(params.getAll("condition[]"), ["0|a & b"]);
+assert.equal(params.get("t"), "items");
+assert.equal(params.get("order"), "a1");
 console.log("Admin color policy and rendered filter DOM regression passed.");

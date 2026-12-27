@@ -1,7 +1,6 @@
 "use strict";
-/* global $ */
 // TODO inject button-panel instead of importing it
-import { ButtonPanel } from "./button-panel.js";
+import { ButtonPanel } from "./button-panel.js?v=2";
 
 export class Overlay {
   /**
@@ -18,13 +17,13 @@ export class Overlay {
     this.apiParamName = "";
     /** @type {string} currentText */
     this.currentText = ""; // Store the original text. It's only assigned once in create().
-    /** @type {?JQuery} editedElement */
+    /** @type {?HTMLElement} editedElement */
     this.editedElement = null;
     /** @type {"text"|"color"} */
     this.editorType = "text";
     /** @type {string} */
     this.editorSelector = "textarea#overlayTextarea";
-    /** @type {?JQuery} overlayDiv */
+    /** @type {?HTMLElement} overlayDiv */
     this.overlayDiv = null;
   }
 
@@ -41,21 +40,25 @@ export class Overlay {
   }
 
   /**
-   * Syntactic sugar
-   * @param {JQuery} element
+   * Accept an existing single-element collection during application migration.
+   * @param {HTMLElement|ArrayLike<HTMLElement>} element
    */
   create(element) {
+    if (!element.nodeType) element = element[0];
+    if (!element) return;
     this.editedElement = element;
 
     // Note: api URL expected to work in the app root directory
-    this.apiUrl = `${this.env.API_BASE}/${element.data("api")}`;
-    this.apiParamName = element.data("api-parameter");
+    this.apiUrl = `${this.env.API_BASE}/${element.dataset.api}`;
+    this.apiParamName = element.dataset.apiParameter;
 
     // Store the original text. It's only assigned here.
-    this.currentText = this.editedElement.text();
+    this.currentText = element.textContent;
     //console.log("currentText", this.currentText); // debug
     // Detect editor type
-    this.editorType = element.hasClass("color-edit") ? "color" : "text";
+    this.editorType = element.classList.contains("color-edit")
+      ? "color"
+      : "text";
     this.editorSelector =
       this.editorType === "color"
         ? "input#overlayColorInput"
@@ -67,21 +70,22 @@ export class Overlay {
       initialValue = this.normalizeHexColor(this.currentText) ?? "#000000";
     }
 
-    const overlayDiv = (this.overlayDiv = $("<div>", { id: "overlay" }).on(
-      "click",
-      (e) => {
-        if (e.target === e.currentTarget) {
-          // only if we clicked outside editor and other elements
-          this.save();
-        }
-      },
-    ));
+    const overlayDiv = document.createElement("div");
+    overlayDiv.id = "overlay";
+    this.overlayDiv = overlayDiv;
+    overlayDiv.addEventListener("click", (event) => {
+      // Only save when clicking outside the editor and its controls.
+      if (event.target === overlayDiv) this.save();
+    });
 
     // Create editor (textarea or color input)
-    const editorEl =
-      this.editorType === "color"
-        ? $('<input type="color" id="overlayColorInput" />').val(initialValue)
-        : $('<textarea id="overlayTextarea"></textarea>').val(initialValue);
+    const editorEl = document.createElement(
+      this.editorType === "color" ? "input" : "textarea",
+    );
+    if (this.editorType === "color") editorEl.type = "color";
+    editorEl.id =
+      this.editorType === "color" ? "overlayColorInput" : "overlayTextarea";
+    editorEl.value = initialValue;
 
     // Create the button panel
     const buttonPanel = new ButtonPanel();
@@ -90,9 +94,13 @@ export class Overlay {
     if (this.editorType === "text") {
       // Create counter div BELOW the textarea
       // TODO make it optional, e.g. if there's a data-counter="znaků slov"
-      const counterDiv = $('<div class="text-counter">')
-        .append('<span id="charCount">0</span> znaků | ')
-        .append('<span id="wordCount">0</span> slov');
+      const counterDiv = document.createElement("div");
+      counterDiv.className = "text-counter";
+      const chars = document.createElement("span");
+      chars.id = "charCount";
+      const words = document.createElement("span");
+      words.id = "wordCount";
+      counterDiv.append(chars, " znaků | ", words, " slov");
 
       buttonPanel.addButton(
         "Uložit text",
@@ -103,18 +111,17 @@ export class Overlay {
 
       if (this.env.flags.includes("ui_allowAI")) {
         buttonPanel.addButton("AI návrh textu", "responsive", () => {
-          const processedTextarea = $("textarea#overlayTextarea");
-          if (processedTextarea && processedTextarea.val()) {
-            this.sendTextToAI(processedTextarea.val())
+          if (editorEl.value) {
+            this.sendTextToAI(editorEl.value)
               .then((aiResponse) => {
                 // quick solution. TODO: visually appealing
-                processedTextarea.val(
+                editorEl.value =
                   (confirm(
                     "Nahradit tímto textem (nebo jen přidat)? " + aiResponse,
                   )
                     ? ""
-                    : processedTextarea.val() + " - ") + aiResponse,
-                );
+                    : editorEl.value + " - ") + aiResponse;
+                updateCounter();
               })
               .catch((error) => {
                 console.error("An error occurred:", error);
@@ -130,25 +137,21 @@ export class Overlay {
       }
 
       // Append elements **in the correct order**: textarea -> counter -> buttons
-      overlayDiv
-        .append(editorEl)
-        .append(counterDiv)
-        .append(buttonPanel.element);
-      $("body").append(overlayDiv);
-
-      editorEl.trigger("focus");
+      overlayDiv.append(editorEl, counterDiv, buttonPanel.element);
+      document.body.append(overlayDiv);
+      editorEl.focus();
 
       // **Function to update counter**
       const updateCounter = () => {
-        const text = editorEl.val();
+        const text = editorEl.value;
         const charCount = text.length;
         const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
-        $("#charCount").text(charCount);
-        $("#wordCount").text(wordCount);
+        chars.textContent = charCount;
+        words.textContent = wordCount;
       };
 
       // **Bind event to textarea input**
-      editorEl.on("input", updateCounter);
+      editorEl.addEventListener("input", updateCounter);
       updateCounter(); // Update counter on load
     } else {
       // COLOR editor
@@ -156,14 +159,15 @@ export class Overlay {
       buttonPanel.addButton("Uložit", "responsive button--save", () =>
         this.save(),
       );
-      overlayDiv.append(editorEl).append(buttonPanel.element);
-      $("body").append(overlayDiv);
-      // Prevent clicks on the input from propagating to the overlay
-      editorEl.on("click mousedown pointerdown", (e) => e.stopPropagation());
-      // Focus
-      editorEl.trigger("focus");
-      // Pokus o okamžité otevření pickeru (funguje v části browserů)
-      const input = editorEl[0];
+      overlayDiv.append(editorEl, buttonPanel.element);
+      document.body.append(overlayDiv);
+      // Prevent clicks on the input from propagating to the overlay.
+      for (const event of ["click", "mousedown", "pointerdown"]) {
+        editorEl.addEventListener(event, (e) => e.stopPropagation());
+      }
+      editorEl.focus();
+      // Open the picker immediately where supported.
+      const input = editorEl;
       try {
         if (typeof input.showPicker === "function") {
           input.showPicker(); // Chromium-based browsers (newer versions)
@@ -175,7 +179,7 @@ export class Overlay {
       }
 
       // Recommended UX: save immediately after the color changes
-      editorEl.on("change", () => this.save());
+      editorEl.addEventListener("change", () => this.save());
     }
   }
 
@@ -196,10 +200,11 @@ export class Overlay {
 
   /**
    * Send new value to a server API
-   * @returns {void}
+   * @returns {Promise<void>}
    */
-  save() {
-    const rawNewValue = String($(this.editorSelector).val());
+  async save() {
+    const { overlayDiv, editedElement, editorType } = this;
+    const rawNewValue = overlayDiv.querySelector(this.editorSelector).value;
 
     // Don't save if the val was not actually changed to save bandwidth
     // Normalize compare for color
@@ -226,67 +231,51 @@ export class Overlay {
       csrfToken: this.env.csrfToken,
     };
 
-    $.ajax({
-      url: this.apiUrl,
-      type: "POST",
-      contentType: "application/json",
-      data: JSON.stringify(postData),
-      success: (response) => {
-        console.log("Data sent successfully. Received: ", response);
+    try {
+      const response = await fetch(this.apiUrl, {
+        method: "POST",
+        mode: "same-origin",
+        redirect: "error",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(postData),
+      });
+      if (!response.ok) {
+        throw new Error(response.statusText || String(response.status));
+      }
+      if (response.status !== 204) await response.json();
+    } catch (error) {
+      console.error("Error sending data:", error);
+      this.bannerManager.addBanner(
+        "Could not save. Please try again. Error sending data: " + error,
+        "warning",
+      );
+      return;
+    }
 
-        if (this.editorType === "color") {
-          const normalized = this.normalizeHexColor(rawNewValue) ?? rawNewValue;
-          this.editedElement?.text(normalized);
+    if (editorType === "color") {
+      const normalized = this.normalizeHexColor(rawNewValue);
+      editedElement.textContent = normalized ?? rawNewValue;
+      // Show only validated colors immediately.
+      if (normalized) editedElement.style.backgroundColor = normalized;
+    } else {
+      // Preserve line breaks in both the rendered tile and its next edit.
+      editedElement.replaceChildren();
+      rawNewValue.split("\n").forEach((line, index) => {
+        if (index) editedElement.append(document.createElement("br"), "\n");
+        editedElement.append(line);
+      });
+    }
+    overlayDiv.remove();
 
-          // Optional: let the color show immediately
-          this.editedElement?.css("background-color", normalized);
-        } else {
-          // put the new value to the current tile while returning proper new line
-          this.editedElement?.html(
-            Overlay.escapeHtml(rawNewValue).replace(/\n/g, "<br>\n"),
-          );
-        }
-
-        // close the overlay
-        this.overlayDiv?.remove();
-
-        // if there's a text overflow, refresh the page (or remove overflowing tiles and recreate them)
-        // TODO if the text gets shorter, no refresh, so remaining studs
-
-        // Overflow check dává smysl jen pro text
-        if (this.editorType === "text") {
-          // Clone the original div and modify it for measuring text fit
-          const $clone = this.editedElement
-            .clone()
-            .css({
-              visibility: "hidden",
-              position: "absolute",
-              "max-height": "none",
-              width: this.editedElement.width(), // Ensure the width is the same
-            })
-            .appendTo("body");
-
-          $clone.html(this.editedElement.html());
-
-          // Quickly find just the limit of overflowing text not to start with the complete text
-          if ($clone.outerHeight() > this.editedElement.height()) {
-            console.log("Reloading as oH>eE.h");
-            // TODO really reload here? It reloads poseidon with .editable also. Why?
-            location.reload();
-          }
-          $clone.remove();
-        }
-      },
-      // Arrow functions do not have their own this; they inherit it from the enclosing scope.
-      error: (xhr, status, error) => {
-        console.error("Error sending data:", status, error);
-        this.bannerManager.addBanner(
-          "Could not save. Please try again. Error sending data: " + error,
-          "warning",
-        );
-        //alert("Error: Could not save. Please try again.");
-      },
-    });
+    // Only measure text overflow. TODO: shorter text can still leave extra tiles.
+    // Measure in place so table cells keep their layout and collapsed borders.
+    // TODO: Is a reload needed for Poseidon as well as overflowing tiles?
+    if (
+      editorType === "text" &&
+      editedElement.scrollHeight > editedElement.clientHeight
+    ) {
+      location.reload();
+    }
   }
 
   /**

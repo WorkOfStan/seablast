@@ -1,0 +1,109 @@
+.menu,
+.content-menu {
+  list-style-type: none;
+  padding: 0;
+}
+.menu li {
+  display: inline;
+  margin-right: 10px;
+}
+.content-menu li {
+  margin-bottom: 5px;
+}
+.table-container {
+  overflow-x: auto; /* Allow horizontal scrolling */
+  -webkit-overflow-scrolling: touch; /* Smooth scrolling on touch devices */
+  padding-right: 10%; /* so that even with horizontal scrolling, there's a right border */
+}
+main {
+  max-width: 100%; /* so that the parent of .table-container is limited and so horizontal scroll bar appears */
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+table,
+th,
+td {
+  border: 1px solid black;
+}
+th,
+td {
+  padding: 5px;
+  text-align: left;
+}
+.fixed-column {
+  position: sticky;
+  left: 0;
+  background-color: #e9e9f9; /* Optional background for fixed column */
+  z-index: 2; /* Ensure it stays on top */
+}
+th.fixed-column {
+  z-index: 3; /* Higher z-index for header cells */
+}
+div.content {
+  display: flex;
+  flex-direction: row;
+}
+div.content aside {
+  flex: 1; /* Adjusts the width of the aside. Change as necessary. */
+}
+div.content main {
+  flex: 5; /* Adjusts the width of the main content. Change as necessary. */
+}
+.add-row input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.bool-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0 auto;
+  cursor: pointer;
+}
+.bool-toggle__input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+.bool-toggle__input:disabled {
+  cursor: not-allowed;
+}
+.admin-upload {
+  outline: 1px dashed #64748b;
+  outline-offset: -4px;
+  padding: 9px;
+  overflow-wrap: anywhere;
+}
+.admin-upload.is-dragover,
+.admin-upload:focus-within {
+  background-color: #e0f2fe;
+  outline: 2px solid #0369a1;
+}
+.admin-upload label {
+  display: block;
+  position: relative;
+  color: #075985;
+  text-decoration: underline;
+  width: max-content;
+}
+.admin-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.admin-upload input:disabled {
+  cursor: wait;
+}
+.admin-upload progress {
+  width: 100%;
+}
