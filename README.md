@@ -360,25 +360,25 @@ resolve under the application root, including subdirectories. An empty map hides
 The defaults link to user management and logout. Add any previously used /user-pages link explicitly.
 Register each route separately and restrict access to its intended roles. Menu visibility grants no access.
 
-~~~php
+```php
 $SBConfig->setArrayString(SeablastConstant::ADMIN_MENU, [
     'Tables' => '/poseidon',
     'Totals' => '/totals?period=month',
 ]);
-~~~
+```
 
 For a read-only report, map the application model to the admin template. Return the following
 from its knowledge() method after authorizing the request. The presence of reportTitle selects
 read-only mode. Columns select and order the displayed keys. Empty tables retain their headings.
 
-~~~php
+```php
 return (object) [
     'menu' => \Seablast\Seablast\Admin\AdminHelper::menu($this->configuration),
     'reportTitle' => 'Totals',
     'columns' => ['category', 'count'],
     'table' => [['category' => 'Books', 'count' => 12]],
 ];
-~~~
+```
 
 AdminUserPagesModel and ADMIN_DROP_AUDIO_FIELDS are deprecated for removal in 0.3.0.
 Move report queries and their access rules into your application and map upload handlers
