@@ -18,7 +18,11 @@ const checkbox = {
   }),
 };
 const document = {
-  querySelectorAll: () => [checkbox],
+  getElementById: () => null,
+  querySelectorAll(selector) {
+    if (selector === ".bool-toggle__input[data-null]") return [checkbox];
+    return [{ addEventListener: (event, fn) => handlers.set(selector, fn) }];
+  },
 };
 const context = {
   document,
@@ -29,11 +33,8 @@ const context = {
   },
   API_BASE: "https://example.test/books",
   csrfToken: "test-token",
-  $: (selector) => ({
-    ready: (callback) => callback(),
-    click() {},
-    on: (event, callback) => handlers.set(selector, callback),
-  }),
+  URL,
+  URLSearchParams,
   async fetch(url, options) {
     calls.push({ url, options, body: JSON.parse(options.body) });
     return {
@@ -48,7 +49,19 @@ vm.runInNewContext(
   context,
 );
 
+// The selection page has no filters, buttons or table.
+vm.runInNewContext(fs.readFileSync(path.join(scripts, "admin.js"), "utf8"), {
+  document: { getElementById: () => null, querySelectorAll: () => [] },
+});
+
 async function main() {
+  const location = context.window.location;
+  location.href = "https://example.test/books?t=items&order=a1,d2&condition[]=0%7Ca";
+  handlers.get(".table-order").call({ dataset: { order: "d1" } });
+  const params = new URL(location.href).searchParams;
+  assert.equal(params.get("order"), "d1,d2");
+  assert.equal(params.get("t"), "items");
+  assert.deepEqual(params.getAll("condition[]"), ["0|a"]);
   assert.equal(checkbox.indeterminate, true);
   const toggle = handlers.get("td[data-api] .bool-toggle__input");
   checkbox.checked = true;
@@ -133,19 +146,26 @@ async function main() {
         editedCell = cell;
       }
     },
-    $(value) {
-      if (typeof value === "function") return value();
-      if (value === "body")
-        return {
-          on(event, selector, handler) {
-            openEditor = handler;
-          },
-        };
-      return value;
+    document: {
+      body: {
+        addEventListener(event, handler) {
+          assert.equal(event, "click");
+          openEditor = handler;
+        },
+      },
     },
   });
   const cell = { dataset: { api: "api/sb/poseidon" } };
-  openEditor({ target: {}, currentTarget: cell });
+  openEditor({ target: { closest: () => null } });
+  assert.equal(editedCell, undefined);
+  openEditor({
+    target: {
+      closest(selector) {
+        assert.equal(selector, ".editable[data-api-parameter][data-api]");
+        return cell;
+      },
+    },
+  });
   assert.equal(editedCell, cell);
 }
 

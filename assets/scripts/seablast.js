@@ -1,6 +1,5 @@
 "use strict";
 // Seablast common components
-/* global $ */
 
 /**
  * Module for invoking /api/sb/error to log the client issues on the server.
@@ -36,7 +35,7 @@ class ErrorLogger {
     this.sendErrorData(errorData);
   }
 
-  sendErrorData(errorData) {
+  async sendErrorData(errorData) {
     // Stateless pages keep diagnostics local until an interaction supplies a CSRF token.
     if (typeof errorData.csrfToken !== "string" || errorData.csrfToken === "") {
       return;
@@ -44,39 +43,40 @@ class ErrorLogger {
     if (this.disabled || Date.now() < this.retryAfter) {
       return;
     }
-    $.ajax({
-      url: this.apiBase + "/api/sb/error",
-      type: "POST",
-      contentType: "application/json",
-      data: JSON.stringify(errorData),
-      dataType: "json", // Expecting JSON response
-      success: (response) => {
-        console.log("Error sent successfully to be logged", response);
-      },
-      error: (xhr, status, error) => {
-        console.error("Error sending data of error: " + this.errorCount, error); // debug
-        if (xhr.status === 403) {
-          this.disabled = true;
-          return;
-        }
-        if (xhr.status === 429) {
-          const value = xhr.getResponseHeader("Retry-After");
-          const now = Date.now();
-          const deadline = /^\d+$/.test(value || "")
-            ? now + Number(value) * 1000
-            : Date.parse(value);
-          this.retryAfter = Math.max(
-            this.retryAfter,
-            Number.isFinite(deadline) && deadline > now
-              ? deadline
-              : now + 60000,
-          );
-          return;
-        }
-        const banners = new BannerManager();
-        banners.addBanner("Error sending data " + error, "warning");
-      },
-    });
+    try {
+      const response = await fetch(this.apiBase + "/api/sb/error", {
+        method: "POST",
+        mode: "same-origin",
+        redirect: "error",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(errorData),
+      });
+      if (response.status === 403) {
+        this.disabled = true;
+        return;
+      }
+      if (response.status === 429) {
+        const value = response.headers.get("Retry-After");
+        const now = Date.now();
+        const deadline = /^\d+$/.test(value || "")
+          ? now + Number(value) * 1000
+          : Date.parse(value);
+        this.retryAfter = Math.max(
+          this.retryAfter,
+          Number.isFinite(deadline) && deadline > now ? deadline : now + 60000,
+        );
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(response.statusText || String(response.status));
+      }
+      if (response.status !== 204) {
+        console.log("Error sent successfully to be logged", await response.json());
+      }
+    } catch (error) {
+      console.error("Error sending data of error: " + this.errorCount, error);
+      new BannerManager().addBanner("Error sending data " + error, "warning");
+    }
   }
 }
 // Export the class
@@ -226,8 +226,8 @@ class BannerManager {
     if (!this.validTypes.includes(type)) {
       type = "warning"; // Defaults to 'warning', if the type is not valid.
     }
-    $.each(this.validTypes, function (index, className) {
-      $(banner).toggleClass(className, className === type);
+    this.validTypes.forEach((className) => {
+      banner.classList.toggle(className, className === type);
     });
   }
 }

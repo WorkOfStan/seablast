@@ -147,7 +147,7 @@ See [parser errors, test overrides, and the token-bootstrap exception](SECURITY.
 
 ## Uploads And Downloads
 
-For Poseidon, use [per-column upload handlers](README.md#uploads-in-admin-cells) with the
+For Poseidon, use [per-column upload handlers](src/Admin/ADMINISTRATION.md#uploads-in-admin-cells) with the
 [storage and recovery contract](SECURITY.md#admin-cell-uploads). Seablast owns the row write.
 Deploy Seablast PHP, Latte templates and browser assets from the same revision together.
 If you override the admin template, update its upload markup and script references before
@@ -180,15 +180,14 @@ or retain a custom persistence layer during migration. Document that choice in t
 app and keep persistence separate from route/model/view behavior. Custom PDO
 exceptions are rethrown unchanged; diagnostics only annotate an existing Seablast adapter.
 
-## Bundled Administration Color Fields
+<a id="bundled-administration-color-fields"></a>
 
-The bundled admin template also consumes server-detected Boolean fields. Applications can
-enable insert/delete controls with [table grants](README.md#5-granting-insertdelete-row-permissions-on-a-table-to-a-role).
+## Bundled administration
 
-Follow the [administration configuration](README.md#administration), including
-role inheritance limits. `ADMIN_COLOR_FIELDS` accepts only `#rrggbb` (uppercase is
-normalized). When overriding `admin.latte`, retain escaped invalid-value display,
-validated background colors, and safe DOM construction of filter options.
+Follow the [Poseidon guide](src/Admin/ADMINISTRATION.md) for role inheritance,
+[insert and delete grants](src/Admin/ADMINISTRATION.md#inserting-and-deleting-rows) and
+[automatic Boolean fields](src/Admin/ADMINISTRATION.md#automatically-detected-boolean-fields).
+When overriding `admin.latte`, preserve the [color and filter rendering safeguards](src/Admin/ADMINISTRATION.md#color-editor-for-selected-fields).
 
 ## Web Server And Security Checklist
 
@@ -259,7 +258,7 @@ const errorLogger = new ErrorLogger(csrfToken, API_BASE);
 errorLogger.log("Unable to process the request.", "error");
 ```
 
-The jQuery client sends to `/api/sb/error`, requires a session-bound token even for
+The Fetch client sends to `/api/sb/error`, requires a session-bound token even for
 anonymous visitors, honors rate-limit cooldowns, and stops the instance on disabled
 403 responses. Configure limits, storage, and enablement using the
 [browser reporting contract](SECURITY.md#enablement-rate-limits-and-storage).

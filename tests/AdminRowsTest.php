@@ -55,6 +55,10 @@ class AdminRowsTest extends TestCase
             foreach ([false, true] as $insert) {
                 $html = $engine->renderToString($template, $params + ['insertable' => $insert, 'deletable' => $delete]);
                 $this->assertSame(1, substr_count($html, 'seablast-bridge.js'));
+                $styles = 'https://example.test/books/vendor/seablast/seablast/assets/styles/';
+                $this->assertStringContainsString($styles . 'admin.css?v=1', $html);
+                $beforeAdmin = explode($styles . 'admin.css', $html, 2)[0];
+                $this->assertStringContainsString($styles . 'seablast.css?v=1', $beforeAdmin);
                 $this->assertStringContainsString('/vendor/seablast/seablast/assets/scripts/admin.js?v=1', $html);
                 $this->assertSame((int) $insert, substr_count($html, 'class="add-row-button"'));
                 $this->assertSame((int) $insert, preg_match(
