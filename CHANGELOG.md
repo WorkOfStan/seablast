@@ -11,8 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Changed` for changes in existing functionality
 
-- Skip loading upload limits during bootstrap unless a POST request could target the table upload endpoint.
-
 ### `Deprecated` for soon-to-be removed features
 
 ### `Removed` for now removed features
@@ -28,6 +26,7 @@ feat: Check Poseidon upload sizes before transfer
 ### Added
 
 - Check Poseidon upload sizes before transfer and correlate client failures with server processing and commits.
+  - Skip loading upload limits during bootstrap unless a POST request could target the table upload endpoint.
 
 ## [0.2.25] - 2026-12-28
 
