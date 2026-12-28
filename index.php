@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Seablast\Seablast\Admin\UploadLimits;
 use Seablast\Seablast\Exceptions\InvalidRequestContextException;
 use Seablast\Seablast\SeablastConstant;
 use Seablast\Seablast\SeablastController;
@@ -15,6 +16,27 @@ use Tracy\Debugger;
 // Load Composer contents for the app if this library is called from within the app
 require_once __DIR__ . '/defineAppDir.php';
 require_once APP_DIR . '/vendor/autoload.php';
+
+// PHP discards multipart bodies over post_max_size before this script runs, leaving $_POST and $_FILES empty.
+// If PHP displays the warning, Tracy in development mode can throw on that output before the upload route runs.
+// Check Content-Length here so we can return JSON 413 while headers are still available.
+if (
+    ($_SERVER['REQUEST_METHOD'] ?? null) === 'POST'
+    && is_string($_SERVER['REQUEST_URI'] ?? null)
+    && strpos($_SERVER['REQUEST_URI'], '/api/sb/table-upload') !== false
+    && UploadLimits::oversizedPost($_SERVER)
+) {
+    $reference = UploadLimits::reference($_SERVER);
+    error_log('admin_upload_size_rejected upload=' . $reference . ' reason=post_max_size');
+    if (!headers_sent()) {
+        http_response_code(413);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        header('X-Content-Type-Options: nosniff');
+        echo '{"message":"The upload exceeds the server request size limit."}';
+    }
+    exit;
+}
 
 //Tracy is able to show Debug bar and Bluescreens for Ajax and redirected requests.
 //You just have to start session before Tracy

@@ -22,6 +22,12 @@ if (
     exit;
 }
 
+// Exercise the real early rejection before the normal fixture can bootstrap a session.
+if (is_numeric($_SERVER['CONTENT_LENGTH'] ?? null) && (int) $_SERVER['CONTENT_LENGTH'] > 4096) {
+    require dirname(__DIR__, 2) . '/index.php';
+    exit;
+}
+
 require dirname(__DIR__, 2) . '/defineAppDir.php';
 require APP_DIR . '/vendor/autoload.php';
 

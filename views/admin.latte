@@ -93,7 +93,9 @@
                                 <span class="admin-upload-value">{$value}</span>
                                 <label>
                                     Choose or drop a file
-                                    <input type="file" accept="{$uploadFields[$key]}" aria-label="Upload {$key|capitalize} for row {$row['id']}">
+                                    <input type="file" accept="{$uploadFields[$key]}"
+                                           n:attr="data-max-bytes => $uploadLimits[$key] ?? null"
+                                           aria-label="Upload {$key|capitalize} for row {$row['id']}">
                                 </label>
                                 <progress hidden aria-label="Uploading and processing"></progress>
                                 <span role="status"></span>

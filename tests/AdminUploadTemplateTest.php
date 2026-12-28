@@ -33,8 +33,10 @@ class AdminUploadTemplateTest extends TestCase
         $this->assertStringContainsString('api/sb/poseidon/?t=records&key=file', $ordinary);
         $this->assertStringContainsString('type="text" data-column="file"', $ordinary);
 
+        $params['uploadLimits'] = ['file' => 4096];
         $params['uploadFields'] = ['file' => 'image/*'];
         $html = $engine->renderToString($template, $params);
+        $this->assertSame(2, substr_count($html, 'data-max-bytes="4096"'));
         $this->assertSame(1, substr_count($html, '/assets/scripts/admin-upload.js?v=7'));
         $this->assertSame(2, substr_count($html, 'type="file" accept="image/*"'));
         $this->assertStringContainsString('aria-label="Upload File for row 9007199254740993"', $html);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Seablast\Seablast\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Seablast\Seablast\Admin\UploadLimits;
 use Seablast\Seablast\SeablastConfiguration;
 use Seablast\Seablast\SeablastConstant as C;
 use Webmozart\Assert\Assert;
@@ -41,7 +42,8 @@ final class AdminUploadTest extends TestCase
         $context = stream_context_create(['http' => [
             'method' => $body === '' ? 'GET' : 'POST',
             'content' => $body,
-            'header' => "Content-Type: $type\r\nX-Fixture: $this->table\r\nConnection: close",
+            'header' => "X-Upload-Id: 0123456789abcdef0123456789abcdef\r\n"
+                . "Content-Type: $type\r\nX-Fixture: $this->table\r\nConnection: close",
             'ignore_errors' => true,
             'follow_location' => 0,
             'timeout' => 10,
@@ -61,6 +63,17 @@ final class AdminUploadTest extends TestCase
         $result = json_decode($content, true);
         Assert::isArray($result);
         return $result;
+    }
+
+    public function testEffectiveLimitsAndRequestReference(): void
+    {
+        self::assertSame(100, UploadLimits::fileBytes(100, '2G', '0'));
+        self::assertSame(1024, UploadLimits::fileBytes(999999, '1k', '2M'));
+        self::assertSame(8192, UploadLimits::fileBytes(999999, '0', '12K'));
+        self::assertSame(500, UploadLimits::fileBytes(999999, '500', '-1'));
+        self::assertSame(0, UploadLimits::fileBytes(100, '1M', '1K'));
+        $id = UploadLimits::reference(['HTTP_X_UPLOAD_ID' => "bad\nheader"]);
+        self::assertSame(1, preg_match('/^[a-f0-9]{32}$/D', $id));
     }
 
     public function testMultipartUploadsAndWriteProtection(): void
@@ -91,6 +104,7 @@ final class AdminUploadTest extends TestCase
             $this->address = $address;
             $command = (DIRECTORY_SEPARATOR === '/' ? 'exec ' : '') . escapeshellarg(PHP_BINARY)
                 . ' -d xdebug.mode=off -d admin_upload_table=' . $this->table
+                . ' -d display_errors=0 -d post_max_size=4K -d upload_max_filesize=1K'
                 . ' -d session.save_path=' . escapeshellarg($dir)
                 . ' -d upload_tmp_dir=' . escapeshellarg($dir)
                 . ' -S ' . $address . ' -t ' . escapeshellarg($dir)
@@ -118,6 +132,10 @@ final class AdminUploadTest extends TestCase
             $this->upload(404, 'valid', ['id' => '999']);
             $this->upload(400, null);
             $this->upload(413, str_repeat('a', 17));
+            $phpLimit = $this->upload(413, str_repeat('a', 1025));
+            self::assertSame('File too large.', $phpLimit['message']);
+            $postLimit = $this->upload(413, str_repeat('a', 4096));
+            self::assertSame('The upload exceeds the server request size limit.', $postLimit['message']);
             $this->upload(422, 'invalid');
             $this->upload(500, 'failure');
             $this->upload(409, 'valid', [], null, 'stale.txt');
@@ -148,6 +166,19 @@ final class AdminUploadTest extends TestCase
             $this->upload(409, 'valid');
             $this->assertSame("taken.txt\n", file_get_contents($dir . '/discarded'));
             $this->upload(409, 'race', [], null, 'server-name.txt');
+            $log = '';
+            foreach (glob($dir . '/*.log') ?: [] as $file) {
+                if (basename($file) !== 'server.log') {
+                    $log .= file_get_contents($file);
+                }
+            }
+            $events = ['committed', 'conflict_before_processing', 'conflict_after_processing', 'size_rejected'];
+            foreach ($events as $event) {
+                $this->assertStringContainsString("admin_upload_$event upload=0123456789abcdef0123456789abcdef", $log);
+            }
+            $this->assertStringNotContainsString('client.txt', $log);
+            $this->assertStringNotContainsString('private processor details', $log);
+            $this->assertStringNotContainsString($this->token, $log);
             $this->assertSame('winner.txt', $pdo->queryStrict("SELECT path FROM `$physical` WHERE id=1")
                 ->fetchColumn());
             $this->assertSame("taken.txt\nloser.txt\n", file_get_contents($dir . '/discarded'));

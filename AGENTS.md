@@ -213,6 +213,8 @@ Keep application report queries and routes downstream. Use [the shared menu and 
 and test both ordinary tables and read-only reports with AdminReportTest and AdminRowsTest.
 Preserve [upload-only fields](src/Admin/ADMINISTRATION.md#uploads-in-admin-cells) across the template and both JSON
 write paths. Keep app processing outside the transaction and follow [rollback and orphan handling](SECURITY.md#admin-cell-uploads).
+Keep the oversized multipart check before Tracy. Correlate upload diagnostics using X-Upload-Id.
+Log the commit only after success and exclude response bodies, filenames, tokens and filter values.
 Run `AdminUploadTest`, `AdminUploadTemplateTest` and `node tests/admin-upload.test.cjs` for these changes.
 
 ## Under Construction Mode

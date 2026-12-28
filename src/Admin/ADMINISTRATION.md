@@ -313,6 +313,17 @@ with `file`, `csrfToken` and `expected` (the displayed reference encoded as a JS
 `null`). Only the server updates the row. Custom admin templates must adopt the upload markup and
 script in [admin.latte](../../views/admin.latte). Without a mapping, ordinary fields are unchanged.
 
+The picker checks the field limit and effective PHP upload and POST limits before sending.
+It reserves 4 KiB of the POST budget for multipart overhead. Server checks still apply.
+Set display_errors=Off and log_errors=On in the web PHP configuration so POST startup warnings
+cannot send headers before the early HTTP 413 response. Proxy limits may be lower.
+
+Each attempt sends an optional X-Upload-Id (32 lowercase hex digits). Search for that reference
+in the browser console, client_error records and server logs. The early POST limit rejection uses
+the PHP error log. DEBUG tracks receipt and processing, INFO admin_upload_committed confirms the
+database commit, and WARNING distinguishes conflicts before and after processing. An absent
+client report can indicate a lost connection. Keep response bodies and filenames out of logs.
+
 The page stays open after an upload. On success, the cell displays the saved filename. If the upload
 fails or the browser cannot confirm the result, the cell shows an error beside the previous value.
 After a conflict (HTTP 409) or an unconfirmed upload, **refresh the page manually** to check the

@@ -1,5 +1,34 @@
 "use strict";
-/* global csrfToken */
+/* global csrfToken, API_BASE, ErrorLogger */
+
+const uploadLogger = new ErrorLogger(csrfToken, API_BASE);
+
+function uploadSize(bytes) {
+  return bytes < 1048576 ? bytes + " bytes" : (bytes / 1048576).toFixed(2) + " MiB";
+}
+
+function uploadBodyKind(text) {
+  if (!text.trim()) return "empty";
+  const prefix = text.slice(0, 512);
+  if (/(?:warning|fatal error|notice)(?:<\/b>)?:/i.test(prefix)) return "php_warning";
+  return /^\s*</.test(prefix) ? "markup" : "other";
+}
+
+function reportUpload(event, details, error) {
+  const name = error?.name;
+  const type = ["TypeError", "SyntaxError", "AbortError", "NetworkError", "Error"].includes(name)
+    ? name
+    : "unknown";
+  const message = event + " " + JSON.stringify({ ...details, type });
+  console.error(message);
+  // Exclude the admin query string, which can contain private filter values.
+  void uploadLogger.sendErrorData({
+    csrfToken,
+    page: window.location.pathname,
+    severity: event === "upload_http_error" && details.status < 500 ? "warning" : "error",
+    message,
+  });
+}
 
 for (const cell of document.querySelectorAll("td[data-upload-api]")) {
   const picker = cell.querySelector('input[type="file"]');
@@ -18,6 +47,34 @@ for (const cell of document.querySelectorAll("td[data-upload-api]")) {
       return;
     }
 
+    const file = files[0];
+    const limit = Number(picker.dataset.maxBytes);
+    if (Number.isSafeInteger(limit) && limit >= 0 && file.size > limit) {
+      status.textContent =
+        "File too large (" + uploadSize(file.size) + "). Maximum allowed size: " + uploadSize(limit) + ".";
+      picker.value = "";
+      return;
+    }
+
+    const started = Date.now();
+    const reference = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+      byte.toString(16).padStart(2, "0"),
+    ).join("");
+    const params = new URL(cell.dataset.uploadApi, window.location.href).searchParams;
+    const identifier = (key) => {
+      const value = params.get(key);
+      return value && /^[a-zA-Z0-9_]{1,64}$/.test(value) ? value : "-";
+    };
+    const row = params.get("id");
+    const details = {
+      upload: reference,
+      table: identifier("t"),
+      field: identifier("key"),
+      row: row && /^-?\d{1,20}$/.test(row) ? row : "-",
+      bytes: file.size,
+    };
+    let event = "upload_network_error";
+    let rejection;
     picker.disabled = true;
     progress.hidden = false;
     status.textContent = "Uploading and processing…";
@@ -29,32 +86,53 @@ for (const cell of document.querySelectorAll("td[data-upload-api]")) {
       body.append("expected", cell.dataset.expected);
       const response = await fetch(cell.dataset.uploadApi, {
         method: "POST",
+        headers: { "X-Upload-Id": reference },
         mode: "same-origin",
         redirect: "error",
         body,
       });
-      if (response.status === 413) {
-        status.textContent = "The file exceeds the upload size limit.";
-        return;
+      details.status = response.status;
+      const mime = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+      details.mime = ["application/json", "text/html", "text/plain"].includes(mime) ? mime : "other";
+      const length = response.headers.get("content-length");
+      details.contentLength = length && /^\d{1,16}$/.test(length) ? Number(length) : null;
+      event = response.ok ? "upload_body_error" : "upload_http_error";
+      const bytes = await response.arrayBuffer();
+      details.receivedBytes = bytes.byteLength;
+      const text = new TextDecoder().decode(bytes);
+      if (response.ok) event = "upload_invalid_json";
+      let result;
+      try {
+        result = JSON.parse(text);
+      } catch (error) {
+        details.bodyKind = uploadBodyKind(text);
+        throw error;
       }
-      const result = await response.json();
       if (!response.ok) {
-        status.textContent =
-          typeof result?.message === "string" && result.message
-            ? result.message
-            : "Upload failed. Check the file and try again.";
-        return;
+        if (typeof result?.message === "string") rejection = result.message;
+        throw new Error("Upload rejected");
       }
-      if (response.status !== 200 || typeof result?.value !== "string") {
+      event = "upload_invalid_response";
+      if (response.status !== 200 || typeof result?.value !== "string" || !result.value) {
         throw new Error("Missing saved value");
       }
+      event = "upload_ui_error";
       value.textContent = result.value;
       cell.dataset.expected = JSON.stringify(result.value);
       status.textContent = "Saved.";
-    } catch {
+    } catch (error) {
       // A lost response can follow a successful commit. Never replay it automatically.
-      status.textContent =
-        "Upload could not be confirmed. Refresh the table before retrying.";
+      let message = "Upload could not be confirmed. Refresh the table before retrying.";
+      if (event === "upload_ui_error") {
+        message = "File saved. Refresh the table to see the new value.";
+      } else if (details.status === 413) {
+        message = "The file (" + uploadSize(file.size) + ") exceeds the server upload size limit.";
+      } else if (event === "upload_http_error" && rejection) {
+        message = rejection;
+      }
+      status.textContent = message + " Reference: " + reference;
+      details.elapsedMs = Date.now() - started;
+      reportUpload(event, details, error);
     } finally {
       picker.value = "";
       picker.disabled = false;
