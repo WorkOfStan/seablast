@@ -43,7 +43,12 @@ const context = {
   URL,
   TextDecoder,
   API_BASE: "https://example.test/books",
-  window: { location: { pathname: "/poseidon", href: "https://example.test/poseidon?secret" } },
+  window: {
+    location: {
+      pathname: "/poseidon",
+      href: "https://example.test/poseidon?secret",
+    },
+  },
   ErrorLogger: class {
     sendErrorData(data) {
       reports.push(data);
@@ -61,7 +66,8 @@ const context = {
     calls.push({ url, options });
     return reply().then((response) => ({
       headers: new Headers({ "content-type": "application/json" }),
-      arrayBuffer: async () => new TextEncoder().encode(JSON.stringify(await response.json())),
+      arrayBuffer: async () =>
+        new TextEncoder().encode(JSON.stringify(await response.json())),
       ...response,
     }));
   },
@@ -142,7 +148,11 @@ async function main() {
   assert.equal(cell.dataset.expected, '"saved-<1>.txt"');
   assert.equal(calls.length, 2);
 
-  reply = async () => ({ status: 413, ok: false, arrayBuffer: async () => Buffer.from("<html>large</html>") });
+  reply = async () => ({
+    status: 413,
+    ok: false,
+    arrayBuffer: async () => Buffer.from("<html>large</html>"),
+  });
   await drop(file);
   assert.equal(calls[2].options.body.get("expected"), '"saved-<1>.txt"');
   assert.match(status.textContent, /size limit/);
@@ -164,7 +174,11 @@ async function main() {
     ["<b>Warning</b>: private", "php_warning"],
     ["private", "other"],
   ]) {
-    reply = async () => ({ ok: true, status: 200, arrayBuffer: async () => Buffer.from(body) });
+    reply = async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => Buffer.from(body),
+    });
     await drop(file);
     const record = reports[reports.length - 1];
     assert.match(record.message, /^upload_invalid_json /);
@@ -174,17 +188,30 @@ async function main() {
   reply = async () => ({
     ok: true,
     status: 200,
-    arrayBuffer: async () => { throw new Error("private"); },
+    arrayBuffer: async () => {
+      throw new Error("private");
+    },
   });
   await drop(file);
   assert.match(reports[reports.length - 1].message, /^upload_body_error /);
-  Object.defineProperty(value, "textContent", { set() { throw new Error("private"); } });
-  reply = async () => ({ ok: true, status: 200, json: async () => ({ value: "private" }) });
+  Object.defineProperty(value, "textContent", {
+    set() {
+      throw new Error("private");
+    },
+  });
+  reply = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ value: "private" }),
+  });
   await drop(file);
   assert.match(status.textContent, /File saved/);
   assert.match(reports[reports.length - 1].message, /^upload_ui_error /);
   for (const report of reports) {
-    assert.doesNotMatch(report.message, /private|client.txt|test-token|secret|old.txt/);
+    assert.doesNotMatch(
+      report.message,
+      /private|client.txt|test-token|secret|old.txt/,
+    );
   }
   assert.equal(calls.length, 11);
   context.csrfToken = null;
