@@ -14,13 +14,14 @@ class TemplateSecurityTest extends TestCase
         $templateFiles = glob($templateDirectory . '/*.latte');
         $this->assertNotFalse($templateFiles, 'Should be able to list bundled Latte templates.');
 
+        $webHotkeys = 'https://cdn.jsdelivr.net/npm/webhotkeys@2.0.0/dist/WebHotkeys.min.js';
         $expectedIntegrityByUrl = [
             'https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js' => //
             'sha384-1H217gwSVyLSIfaLxHbE7dRb3v4mYCKbpQvzx0cegeju1MVsGrX5xXxAvs/HgeFs',
-            'https://cdn.jsdelivr.net/gh/e3rd/WebHotkeys@0.9.4/WebHotkeys.js?register' => //
-            'sha384-VtSHOatDaywsjcaoV86liUBBl28v5GV/w+ee6ls5ZXHWpbjiI2QuMc/r+JEYDILa',
+            $webHotkeys => //
+            'sha384-df2GnKynN/JzZNyy6qYFcIWsAc3xYpa0ydIIxQXqESkSyazAjmZdRqMAwmXjxmQW',
         ];
-        $externalScriptTagCount = 0;
+        $webHotkeysCount = 0;
 
         foreach ($templateFiles as $templateFile) {
             $template = file_get_contents($templateFile);
@@ -29,7 +30,11 @@ class TemplateSecurityTest extends TestCase
             preg_match_all('/<script\b(?=[^>]*\bsrc="(https:\/\/[^"]+)")[^>]*>/i', $template, $matches, PREG_SET_ORDER);
 
             foreach ($matches as $match) {
-                ++$externalScriptTagCount;
+                if ($match[1] === $webHotkeys) {
+                    ++$webHotkeysCount;
+                    $this->assertSame('admin.latte', basename($templateFile));
+                    $this->assertSame(1, preg_match('/\sdata-register(?=[\s>])/', $match[0]));
+                }
                 $scriptTag = $match[0];
                 $scriptUrl = $match[1];
                 $this->assertSame(
@@ -60,6 +65,6 @@ class TemplateSecurityTest extends TestCase
             }
         }
 
-        $this->assertGreaterThan(0, $externalScriptTagCount, 'Should find bundled external script tags to validate.');
+        $this->assertSame(1, $webHotkeysCount, 'Admin must load the pinned WebHotkeys script exactly once.');
     }
 }

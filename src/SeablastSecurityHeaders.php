@@ -120,7 +120,7 @@ class SeablastSecurityHeaders
             'script-src' => [
                 "'self'",
                 'https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js',
-                'https://cdn.jsdelivr.net/gh/e3rd/WebHotkeys@0.9.4/WebHotkeys.js',
+                'https://cdn.jsdelivr.net/npm/webhotkeys@2.0.0/dist/WebHotkeys.min.js',
             ],
             'style-src' => ["'self'", 'https://fonts.googleapis.com/css2'],
             'font-src' => ["'self'", 'https://fonts.gstatic.com'],

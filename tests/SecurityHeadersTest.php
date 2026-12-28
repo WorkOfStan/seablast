@@ -48,6 +48,10 @@ class SecurityHeadersTest extends TestCase
         $report = $headers['Content-Security-Policy-Report-Only'];
         $this->assertStringContainsString("'nonce-" . $policy->getNonce() . "'", $report);
         $this->assertStringContainsString("object-src 'none'", $report);
+        $this->assertContains(
+            'https://cdn.jsdelivr.net/npm/webhotkeys@2.0.0/dist/WebHotkeys.min.js',
+            SeablastSecurityHeaders::defaultDirectives()['script-src']
+        );
         $this->assertStringNotContainsString('unsafe-inline', $report);
         $this->assertStringNotContainsString('unsafe-eval', $report);
     }
