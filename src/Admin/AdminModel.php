@@ -52,6 +52,7 @@ class AdminModel implements SeablastModelInterface
     {
         if ($this->superglobals->server['REQUEST_METHOD'] === 'GET') {
             $uploadFields = [];
+            $uploadLimits = [];
             if (is_null($this->tableContent)) {
                 $table = [];
                 $columns = [];
@@ -67,7 +68,13 @@ class AdminModel implements SeablastModelInterface
                 Assert::isArray($editable);
                 foreach ($this->adminHelper->getUploadHandlers() as $field => $class) {
                     if (in_array($field, $editable, true)) {
-                        $uploadFields[$field] = (new $class($this->configuration))->accept();
+                        $handler = new $class($this->configuration);
+                        $uploadFields[$field] = $handler->accept();
+                        $uploadLimits[$field] = UploadLimits::fileBytes(
+                            $handler->maxBytes(),
+                            (string) ini_get('upload_max_filesize'),
+                            (string) ini_get('post_max_size')
+                        );
                     }
                 }
                 $conditionDetails = $knowledge['conditionDetails'];
@@ -96,6 +103,7 @@ class AdminModel implements SeablastModelInterface
                     'deletable' => $deletable,
                     'insertable' => $insertable,
                     'uploadFields' => $uploadFields,
+                    'uploadLimits' => $uploadLimits,
             ];
         }
         // TODO return 405 instead

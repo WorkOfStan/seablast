@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
+## [0.2.26] - 2026-12-28
+
+feat: Check Poseidon upload sizes before transfer
+
+### Added
+
+- Check Poseidon upload sizes before transfer and correlate client failures with server processing and commits.
+  - Skip loading upload limits during bootstrap unless a POST request could target the table upload endpoint.
+
 ## [0.2.25] - 2026-12-28
 
 feat: Upgrade admin shortcuts to WebHotkeys 2.0.0
@@ -719,7 +728,9 @@ SeablastMysqli error logging improved, HTTPS identified
 - **model returns knowledge()**
 - a nice Under construction page
 
-[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.24...HEAD?w=1
+[Unreleased]: https://github.com/WorkOfStan/seablast/compare/v0.2.26...HEAD?w=1
+[0.2.26]: https://github.com/WorkOfStan/seablast/compare/v0.2.25...v0.2.26?w=1
+[0.2.25]: https://github.com/WorkOfStan/seablast/compare/v0.2.24...v0.2.25?w=1
 [0.2.24]: https://github.com/WorkOfStan/seablast/compare/v0.2.23...v0.2.24?w=1
 [0.2.23]: https://github.com/WorkOfStan/seablast/compare/v0.2.22...v0.2.23?w=1
 [0.2.22]: https://github.com/WorkOfStan/seablast/compare/v0.2.21...v0.2.22?w=1

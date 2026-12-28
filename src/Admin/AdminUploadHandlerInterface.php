@@ -9,7 +9,7 @@ use Seablast\Seablast\SeablastConfiguration;
 /** @api Application storage for a Poseidon upload field. Only Seablast writes the row. */
 interface AdminUploadHandlerInterface
 {
-    /** Construction and accept() also run when displaying the table. Do no file processing there. */
+    /** Construction, accept() and maxBytes() also run when displaying the table. Do no file processing there. */
     public function __construct(SeablastConfiguration $configuration);
 
     /** File picker hint, e.g. "image/png". An empty string allows any selection. */
