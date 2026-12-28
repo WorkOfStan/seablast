@@ -19,7 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### `Security` in case of vulnerabilities
 
-## [0.2.24] - 2026-12-27
+## [0.2.25] - 2026-12-28
+
+feat: Upgrade admin shortcuts to WebHotkeys 2.0.0
+
+### Changed
+
+- Upgrade admin shortcuts to WebHotkeys 2.0.0 and match the default CSP and integrity hash to the new jsDelivr URL.
+
+## [0.2.24] - 2026-12-28
 
 feat(admin): Add Poseidon Boolean controls, opt-in Poseidon file uploads
 

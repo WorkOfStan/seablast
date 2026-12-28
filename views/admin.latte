@@ -138,7 +138,9 @@
 {if !isset($reportTitle)}
 {* scripts using seablast objects MUST use defer, so that the expected objects are already defined *}
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/mit.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script> {* initEditable(); *}
-<script src="https://cdn.jsdelivr.net/gh/e3rd/WebHotkeys@0.9.4/WebHotkeys.js?register" integrity="sha384-VtSHOatDaywsjcaoV86liUBBl28v5GV/w+ee6ls5ZXHWpbjiI2QuMc/r+JEYDILa" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/webhotkeys@2.0.0/dist/WebHotkeys.min.js"
+        integrity="sha384-df2GnKynN/JzZNyy6qYFcIWsAc3xYpa0ydIIxQXqESkSyazAjmZdRqMAwmXjxmQW"
+        crossorigin="anonymous" data-register></script>
 <script defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
 <script n:if="!empty($uploadFields) && !empty($table)" defer src="{$configuration->getString('SB_APP_ROOT_ABSOLUTE_URL')}/vendor/seablast/seablast/assets/scripts/admin-upload.js?v={$configuration->getInt('SB_WEB_FORCE_ASSET_VERSION')}"></script>
 {/if}
